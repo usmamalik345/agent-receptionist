@@ -31,6 +31,7 @@ import { loadTenants } from '../platform/registry.ts'
 import { defaultTraceSink } from '../tracing.ts'
 import { createVoiceTurnMeter, latencyLogFields, type VoiceTurnMeter } from './latency.ts'
 import { livekitModels } from './models.ts'
+import { PlatformLlmPlaceholder, VOICE_ACK } from './placeholderLlm.ts'
 import { VoiceSession } from './session.ts'
 import { jobRoomIdentity } from './tenant.ts'
 import { livekitConfigured } from './token.ts'
@@ -38,12 +39,17 @@ import { livekitConfigured } from './token.ts'
 export type WorkerUserData = {
   voice: VoiceSession
   meter: VoiceTurnMeter | null
+  /** true while llmNode is producing a reply — silence prompts must not cancel it */
+  generating: boolean
 }
 
 export function lastUserText(chatCtx: ChatContext): string {
   for (let i = chatCtx.items.length - 1; i >= 0; i--) {
     const it = chatCtx.items[i]
-    if (it && it.type === 'message' && it.role === 'user') return (it.textContent ?? '').trim()
+    if (it && it.type === 'message' && it.role === 'user') {
+      const raw = 'rawTextContent' in it ? (it as { rawTextContent?: string }).rawTextContent : undefined
+      return (it.textContent ?? raw ?? '').trim()
+    }
   }
   return ''
 }
@@ -106,26 +112,58 @@ export default defineAgent({
     }
 
     const started = voiceCall.begin(tenantId, { roomName })
-    const userData: WorkerUserData = { voice: voiceCall, meter: null }
+    const userData: WorkerUserData = { voice: voiceCall, meter: null, generating: false }
+    // An LLM instance is required: the SDK skips generateReply when session.llm is undefined,
+    // which is why STT finals produced no speech on the first live user call.
+    const sessionLlm = new PlatformLlmPlaceholder()
     const session = new voice.AgentSession<WorkerUserData>({
       stt: new inference.STT({ model: models.stt, language: 'en' }),
       tts: new inference.TTS({ model: models.tts }),
+      llm: sessionLlm,
       userData,
+      // VAD-only: skip the on-box turn-detector/EOU model (CPU + 2.5s uncertain delays).
+      turnHandling: {
+        turnDetection: 'vad',
+        endpointing: { mode: 'fixed', minDelay: 400, maxDelay: 800 },
+        preemptiveGeneration: { enabled: true, preemptiveTts: true },
+        interruption: { minDuration: 700, minWords: 2, resumeFalseInterruption: true },
+      },
     })
 
     const agent = voice.Agent.create<WorkerUserData>({
       instructions: 'You are a front-desk receptionist. Replies come from the business orchestrator.',
+      llm: sessionLlm,
       async *llmNode(hookCtx, chatCtx) {
         const text = lastUserText(chatCtx)
-        if (!text) return
+        if (!text) {
+          log.warn('livekit_llm_empty_context', { tenant: tenantId, call_id: started.callId, items: chatCtx.items.length })
+          return
+        }
         const data = hookCtx.session.userData
+        data.generating = true
+        clearSilence()
         const meter = data.meter ?? createVoiceTurnMeter()
         data.meter = meter
         meter.markSpeechEnded()
         meter.markSttFinal()
-        const { result, latency } = await data.voice.turn(text, meter)
-        void latency
-        for (const chunk of result.chunks) yield chunk
+        log.info('livekit_llm_start', { tenant: tenantId, call_id: started.callId, chars_in: text.length })
+        try {
+          // Start TTS immediately so a ~7s Groq turn is not cancelled by barge-in or the silence timer.
+          yield VOICE_ACK
+          const { result, latency } = await data.voice.turn(text, meter)
+          log.info('livekit_llm_done', {
+            tenant: tenantId,
+            call_id: started.callId,
+            chars_out: result.chunks.reduce((n, c) => n + c.length, 0),
+            ...latencyLogFields(latency),
+          })
+          for (const chunk of result.chunks) yield chunk
+        } catch (e) {
+          log.warn('livekit_llm_error', { tenant: tenantId, call_id: started.callId, error: e instanceof Error ? e.message : String(e) })
+          yield 'Sorry, I had a problem. Could you say that again?'
+        } finally {
+          data.generating = false
+        }
       },
     })
 
@@ -135,8 +173,10 @@ export default defineAgent({
       silenceTimer = undefined
     }
     const armSilence = () => {
+      if (userData.generating) return
       clearSilence()
       silenceTimer = setTimeout(() => {
+        if (userData.generating) return
         const a = voiceCall.silence(silenceBudgetMs)
         if (a.action !== 'wait' && 'text' in a) session.say(a.text)
       }, silenceBudgetMs)
@@ -164,13 +204,10 @@ export default defineAgent({
     session.on(AgentSessionEventTypes.AgentStateChanged, (ev) => {
       if (ev.newState === 'speaking') {
         const meter = userData.meter
-        if (meter?.started()) {
-          meter.markTtsFirstAudio()
-          const latency = meter.snapshot()
-          const call = voiceCall.current
-          if (call) {
-            log.info('livekit_ttfa', { tenant: tenantId, call_id: call.callId, ...latencyLogFields(latency) })
-          }
+        const latency = meter?.takeTtsFirstAudio()
+        const call = voiceCall.current
+        if (latency && call) {
+          log.info('livekit_ttfa', { tenant: tenantId, call_id: call.callId, ...latencyLogFields(latency) })
         }
       }
       if (ev.newState === 'listening') armSilence()

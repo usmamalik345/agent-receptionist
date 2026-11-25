@@ -24,6 +24,8 @@ export interface VoiceTurnMeter {
   snapshot(): VoiceTurnLatency
   /** true once end-of-speech was seen for this turn */
   started(): boolean
+  /** first call returns true and records TTFA; later calls are no-ops (per-turn log) */
+  takeTtsFirstAudio(): VoiceTurnLatency | null
 }
 
 export function createVoiceTurnMeter(clock: () => number = () => performance.now()): VoiceTurnMeter {
@@ -64,6 +66,11 @@ export function createVoiceTurnMeter(clock: () => number = () => performance.now
       }
     },
     started: () => speechEndedAt != null,
+    takeTtsFirstAudio() {
+      if (ttfaMs != null || speechEndedAt == null) return null
+      this.markTtsFirstAudio()
+      return this.snapshot()
+    },
   }
 }
 

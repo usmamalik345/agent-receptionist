@@ -8,6 +8,8 @@ import { hashPassword } from '../server/auth/password.ts'
 import { MemoryUserRepo } from '../server/auth/users.ts'
 import { mountLivekitRoutes } from '../server/livekit/http.ts'
 import { annotateVoiceLatency, createVoiceTurnMeter } from '../server/livekit/latency.ts'
+import { PlatformLlmPlaceholder, VOICE_ACK } from '../server/livekit/placeholderLlm.ts'
+import { llm } from '@livekit/agents'
 import { runAdaptedTurn, VoiceSession } from '../server/livekit/session.ts'
 import { jobRoomIdentity, resolveTenantId, roomNameFor } from '../server/livekit/tenant.ts'
 import { assertRoomBelongsToTenant, livekitConfigured, mintLivekitToken, readLivekitConfig } from '../server/livekit/token.ts'
@@ -243,4 +245,44 @@ test('voice turn meter: end-of-speech -> STT, agent, TTFA, total', () => {
   assert.equal(s.agentMs, 120)
   assert.equal(s.ttfaMs, 250)
   assert.equal(s.totalMs, 250)
+})
+
+test('voice turn meter: takeTtsFirstAudio logs once per turn; a new meter starts a new turn', () => {
+  let now = 0
+  const m = createVoiceTurnMeter(() => now)
+  m.markSpeechEnded()
+  now = 80
+  m.markSttFinal()
+  m.markAgentStart()
+  now = 200
+  m.markAgentEnd()
+  now = 250
+  const first = m.takeTtsFirstAudio()
+  assert.equal(first?.sttMs, 80)
+  assert.equal(first?.agentMs, 120)
+  assert.equal(first?.ttfaMs, 250)
+  now = 9000
+  assert.equal(m.takeTtsFirstAudio(), null, 'same turn must not reuse the first TTFA')
+  const later = m.snapshot()
+  assert.equal(later.ttfaMs, 250)
+  assert.ok(later.totalMs >= 9000)
+  const m2 = createVoiceTurnMeter(() => now)
+  m2.markSpeechEnded()
+  now = 9100
+  m2.markSttFinal()
+  m2.markAgentStart()
+  now = 9400
+  m2.markAgentEnd()
+  now = 9500
+  const second = m2.takeTtsFirstAudio()
+  assert.equal(second?.sttMs, 100)
+  assert.equal(second?.agentMs, 300)
+  assert.equal(second?.ttfaMs, 500)
+})
+
+test('PlatformLlmPlaceholder is an SDK LLM so generateReply is not skipped', () => {
+  const placeholder = new PlatformLlmPlaceholder()
+  assert.equal(placeholder instanceof llm.LLM, true)
+  assert.equal(placeholder.label(), 'platform-orchestrator')
+  assert.ok(VOICE_ACK.split(' ').length >= 2)
 })
