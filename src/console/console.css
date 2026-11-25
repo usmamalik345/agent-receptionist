@@ -205,3 +205,7 @@
 .login-card input{height:32px;padding:0 10px;border:1px solid var(--line-2);border-radius:6px;background:var(--panel);font-size:13px}
 .login-card .btn{height:32px;justify-content:center}
 .login-card .err{font-size:12px;color:var(--bad);background:var(--bad-bg);padding:6px 8px;border-radius:6px}
+
+/* LiveKit live-call control on the test-call toolbar */
+.sb .lk-call{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(420px,100%)}
+.sb .lk-note{font-size:11px;color:var(--t3);line-height:1.3}

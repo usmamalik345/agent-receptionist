@@ -13,6 +13,7 @@ import { mountPlatformRoutes } from './http.ts'
 import { createLogger } from './logger.ts'
 import { Platform } from './orchestrator.ts'
 import { loadTenants } from './registry.ts'
+import { readLivekitConfig } from '../livekit/token.ts'
 import { defaultTraceSink } from '../tracing.ts'
 import { createResponseCache } from '../cache.ts'
 
@@ -46,7 +47,9 @@ app.disable('x-powered-by')
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0))
 app.use(cors({ origin: config.corsOrigins === '*' ? true : config.corsOrigins, credentials: config.corsOrigins !== '*' }))
 app.use(express.json({ limit: config.maxBodyBytes }))
-mountPlatformRoutes(app, platform, { logger, tenantErrors: errors, configProblems: problems, auth, dbReady: persistence.dbReady, storage: persistence.storage })
+const livekit = readLivekitConfig()
+if (livekit) logger.info('livekit_configured', { configured: true })
+mountPlatformRoutes(app, platform, { logger, tenantErrors: errors, configProblems: problems, auth, dbReady: persistence.dbReady, storage: persistence.storage, livekit })
 
 const server = app.listen(config.port, () => {
   logger.info('listening', { port: config.port, tenants: tenants.size, llm: platform.llm.provider, cache: platform.cache.stats().backend, storage: persistence.storage, auth: Boolean(auth), node_env: config.nodeEnv })

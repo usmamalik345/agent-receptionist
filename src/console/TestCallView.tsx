@@ -4,6 +4,7 @@ import { getSpeechRecognition, speakText, stopSpeaking, type SpeechRecognitionLi
 import { brand, platform, tenantList, tenants, type TurnResult } from './engine'
 import { scenariosFor, type Scenario } from './scenarios'
 import { useConsole, type Turn } from './state'
+import { LiveKitCallButton } from './LiveKitCallButton'
 import { fmtMs, Inspector } from './ui'
 
 function Stripe({ r }: { r: TurnResult }) {
@@ -137,6 +138,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
           {call && <span className="chip acc">{call.busy ? 'thinking…' : `${call.turns.length} turn${call.turns.length === 1 ? "" : "s"}`}</span>}
           <div className="sp" />
           <button className="ib" onClick={() => { setVoice((v) => !v); stopSpeaking() }} aria-pressed={voice} aria-label={voice ? 'Mute spoken replies' : 'Speak replies aloud'} title="Speak replies (V)">{voice ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
+          <LiveKitCallButton tenantId={tenantId} />
           <button className="btn hide-sm" onClick={silence} title="Simulate 7 s of caller silence">Silence 7 s</button>
           <button className="btn" onClick={reset} disabled={!call}><RotateCcw size={13} /> New call</button>
         </div>

@@ -37,12 +37,17 @@
     "db:migrate": "tsx scripts/db.mts migrate",
     "db:seed": "tsx scripts/db.mts seed",
     "db:user": "tsx scripts/db.mts user",
-    "test:pg": "tsx --test tests/db-postgres.test.ts"
+    "test:pg": "tsx --test tests/db-postgres.test.ts",
+    "agent:dev": "tsx server/livekit/worker.ts dev",
+    "agent:start": "tsx server/livekit/worker.ts start"
   },
   "dependencies": {
+    "@livekit/agents": "^1.10.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "livekit-client": "^2.25.0",
+    "livekit-server-sdk": "^2.20.1",
     "lucide-react": "^1.48.0",
     "pg": "^8.23.1",
     "react": "^19.2.8",

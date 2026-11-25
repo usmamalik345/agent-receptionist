@@ -23,6 +23,7 @@
   },
   "include": [
     "server/platform/**/*.ts",
+    "server/livekit/**/*.ts",
     "server/db/*.ts",
     "server/auth/*.ts",
     "server/router.ts",

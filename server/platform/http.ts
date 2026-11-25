@@ -12,12 +12,16 @@
  *   GET  /api/v1/tenants/:tenantId/bookings                confirmed bookings (from the store / database)
  *   GET  /api/v1/tenants/:tenantId/call-log                recent calls; /call-log/:callId = its turns
  *   /api/v1/auth/*                                         login / logout / me (server/auth/http.ts)
+ *   GET  /api/v1/livekit/status                            { configured } (no secrets)
+ *   POST /api/v1/livekit/token                             { tenantId, roomName? } mint a WebRTC join token
  * With `auth` set (production), everything under /api/v1/tenants needs a session and staff only
  * reach their own tenant. Without it (local dev, tests, static demo) the API is open and
  * /api/v1/auth/me answers { authEnabled: false }.
  */
 import type { Express, NextFunction, Request, Response } from 'express'
 import type { Auth, AuthedUser } from '../auth/http.ts'
+import { mountLivekitRoutes } from '../livekit/http.ts'
+import type { LivekitConfig } from '../livekit/token.ts'
 import type { Logger } from './logger.ts'
 import { Platform, PlatformError } from './orchestrator.ts'
 
@@ -31,6 +35,8 @@ export interface MountOptions {
   /** readiness probe for the database (omit when there is none) */
   dbReady?: () => Promise<boolean>
   storage?: 'memory' | 'postgres' | 'sqlite'
+  /** LiveKit Cloud credentials; omit or null to leave token routes in "not configured" mode */
+  livekit?: LivekitConfig | null
 }
 
 const ID = /^[a-z0-9][a-z0-9-]{1,48}$/
@@ -150,4 +156,6 @@ export function mountPlatformRoutes(app: Express, platform: Platform, o: MountOp
       send(res, e)
     }
   })
+
+  mountLivekitRoutes(app, { logger: o.logger, tenants: platform.tenants.keys(), livekit: o.livekit ?? null, auth: o.auth })
 }

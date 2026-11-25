@@ -8,7 +8,7 @@ A voice and chat receptionist for many businesses at once. It ships with **22 SA
 
 ```mermaid
 flowchart LR
-  C[Caller text / speech] --> RL[Per-tenant rate limit]
+  C[Caller text / LiveKit voice] --> RL[Per-tenant rate limit]
   RL --> INJ[Injection screen<br/>rules, before any tool]
   INJ -->|blocked| G
   INJ --> T[Triage agent<br/>rules]
@@ -41,6 +41,7 @@ Code: `server/platform/` (orchestrator, agents, tools, protocol, injection, stor
 npm ci
 npm run dev                 # web console at http://localhost:5173/app (runs the platform in the browser, mock responder, no key)
 npm run dev:platform        # API server with the platform (http://localhost:8787)
+npm run agent:dev           # LiveKit worker (needs LIVEKIT_* in the env; WebRTC live call)
 NODE_ENV=production CORS_ORIGINS=https://your.site DATABASE_URL=postgres://… AUTH_SECRET=… npm start   # production entry (server/platform/main.ts)
 docker compose up --build   # Postgres 17 + API with login (see "Database and login")
 ```
@@ -62,7 +63,7 @@ API (`server/platform/http.ts`): `GET /healthz`, `GET /readyz` (tenant counts), 
 
 - **Live calls:** session KPIs and a list of calls. The selected call shows the last turn as **per-agent swim lanes** (triage, specialist, tools, guard, positioned by real span timings), the transcript, and an inspector (booking slots, hand-off, tools, safety checks). *Run sample calls* (`R`) runs four scripted calls into the business at once.
 - **Inbox:** every conversation, with a swim-lane trace under each turn.
-- **Test call:** a scenario runner. The scenarios (booking, facts, question mid-booking, emergency, hand-off, injection, cross-tenant) use the same wording as the release-gate evals. Free-text and mic input are also available. Each turn shows its latency and the time split per agent. *Silence 7 s* exercises the caller-silence budget.
+- **Test call:** a scenario runner. The scenarios (booking, facts, question mid-booking, emergency, hand-off, injection, cross-tenant) use the same wording as the release-gate evals. Free-text and mic input are also available. Each turn shows its latency and the time split per agent. *Silence 7 s* exercises the caller-silence budget. **Live call (LiveKit)** starts a real WebRTC call (see below); the button is disabled with a note when `LIVEKIT_*` is unset.
 - **Bookings:** a table of confirmed bookings. **Settings:** the tenant file, rate card or treatments, hours, and the voice persona with preview.
 - **Business switcher:** `⌘K` searches all 20 businesses, grouped by vertical.
 - **Keyboard shortcuts:** `1`–`5` sections, `T` test call, `J`/`K` next and previous call, `Esc` back, `D` dark mode, `/` composer, `?` help.
@@ -76,7 +77,23 @@ Everything runs in the browser on the real orchestrator with the mock responder.
 - **Server neural voice (optional, free):** set `VITE_TTS_PROVIDER=edge` and run the API server with `pip install edge-tts`. `/api/tts?lang=en&tenant=<id>&q=…` uses the tenant's neural voice id (for example `en-GB-SoniaNeural`) and caches the MP3 on disk. If the server voice fails, the browser voice takes over.
 - **Wording:** `server/platform/speech.ts` adds short acknowledgements and natural contractions, and turns lists into speech ("a, b and c") instead of bullet points. Booking replies do not read out internal ids.
 - **How to hear it:** open `/app` in **Microsoft Edge** (it has the Natural voices for free), turn on the speaker icon in Test call, or press *Preview voice* in Settings.
-- Speech quality, STT accuracy, TTS latency and time-to-first-audio were **not measured**.
+- Speech quality, STT accuracy, TTS latency and time-to-first-audio were **not measured** in the browser path. The LiveKit path logs STT / agent / TTFA timings (see below).
+
+### Live call over WebRTC (LiveKit Cloud Build)
+
+Pakistan cannot reliably dial a US phone number, so the first real-voice test is a **browser WebRTC call** into the same worker that can later take SIP / a phone number with no extra agent code.
+
+1. Create a free LiveKit Cloud project (no card): https://cloud.livekit.io
+2. Put `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env` (see `.env.example`). Never commit them.
+3. In one terminal: `npm run dev:all` (console + API). In another: `npm run agent:dev` (the worker must stay running).
+4. Open `/app/<tenant>/test` (for example `/app/erth-abu-dhabi/test`), click **Live call (LiveKit)**, allow the microphone, and speak. You should hear the tenant greeting, then the orchestrator's replies.
+5. Alternative: mint a token with `POST /api/v1/livekit/token` `{ "tenantId": "erth-abu-dhabi" }` and paste the URL + token into [Agents Playground](https://agents-playground.livekit.io/). The room name must be the tenant id or start with `<tenantId>-`.
+
+The worker (`server/livekit/worker.ts`) transcribes with LiveKit Inference (`assemblyai/universal-streaming`, $0.0025/min) and speaks with `inworld/inworld-tts-2-flash` (cheap realtime TTS). Those use the Build plan's $2.50/month inference credits — no extra vendor keys. The **conversation itself** still goes through `platform.start` / `turn` / `silence` (Groq when `LLM_PROVIDER=groq`). Barge-in is handled by the Agents SDK.
+
+Each turn logs `stt_ms`, `agent_ms`, `ttfa_ms` and `total_ms` (from end of caller speech) into the existing JSON logs and turn traces. Caller words are not logged.
+
+A PSTN or SIP number can be attached later in the LiveKit dashboard to this same worker.
 
 ## Results (real runs, dated)
 
@@ -91,7 +108,7 @@ Everything runs in the browser on the real orchestrator with the mock responder.
 
 Data-derived settings: `MAX_TOKENS_PER_CALL=2500` and `TOKEN_RESERVE_PER_ANSWER=550` come from real token use (average 304, max 544 tokens per model answer across replay n=25 and probe n=90). `CALLER_SILENCE_MS=7000` is a design default and was not measured.
 
-**Not measured:** STT, TTS, real time-to-first-audio, phone-line latency. Latencies above are in-process (the FAQ p95 includes the Groq call).
+**Not measured (browser / in-process path):** STT, TTS, real time-to-first-audio, phone-line latency. The LiveKit WebRTC path now logs STT / agent / TTFA on each live turn. Latencies in the table above are in-process (the FAQ p95 includes the Groq call).
 
 ## Database and login
 
@@ -163,7 +180,8 @@ Without Docker: `DATABASE_URL=sqlite:./data/app.db AUTH_SECRET=… SEED_ADMIN_EM
 - [x] Login for API and console: scrypt password hashes, signed httpOnly session cookie (or Bearer token), admin / staff roles with per-tenant access, login rate limit, revocation on disable. Production refuses to start without `AUTH_SECRET` and `DATABASE_URL`.
 - [ ] Sync bookings with the business's PMS / practice system; cancel/reschedule API.
 - [ ] Build and scan the Docker image (not built yet).
-- [ ] Real telephony (SIP/Twilio) and measured STT/TTS/time-to-first-audio.
+- [x] Real-time voice over WebRTC (LiveKit Cloud Build worker + console "Live call" button; STT / agent / TTFA timings logged). PSTN/SIP can use the same worker later.
+- [ ] A real phone number (LiveKit Phone Numbers or a SIP trunk) so a mobile can dial in. Outbound calls to Pakistan are not in the free tier.
 - [ ] SSO / MFA, password reset by email, an admin UI for users (today: `npm run db:user`). Call sessions are in-process memory: run one API instance per tenant set, or move sessions to Redis before scaling out.
 - [ ] Secrets in a secret manager. The LLM key is read from the process env only and never logged.
 

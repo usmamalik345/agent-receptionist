@@ -19,6 +19,7 @@ import { mountPlatformRoutes } from './platform/http.ts'
 import { createLogger } from './platform/logger.ts'
 import { Platform } from './platform/orchestrator.ts'
 import { loadTenants } from './platform/registry.ts'
+import { readLivekitConfig } from './livekit/token.ts'
 import { createResponseCache } from './cache.ts'
 import { defaultTraceSink } from './tracing.ts'
 
@@ -513,7 +514,9 @@ mountAgentRoutes(app)
   await seedUsersFromEnv(persistence.users, platformTenants)
   const auth = createAuthFromEnv(config, persistence.users, logger)
   const platform = new Platform({ tenants: platformTenants, logger, traceSink: defaultTraceSink(), cache: createResponseCache(), store: persistence.store, callLog: persistence.callLog })
-  mountPlatformRoutes(app, platform, { logger, tenantErrors: errors, auth, dbReady: persistence.dbReady, storage: persistence.storage })
+  const livekit = readLivekitConfig()
+  if (livekit) logger.info('livekit_configured', { configured: true })
+  mountPlatformRoutes(app, platform, { logger, tenantErrors: errors, auth, dbReady: persistence.dbReady, storage: persistence.storage, livekit })
 }
 
 app.listen(PORT, () => {
