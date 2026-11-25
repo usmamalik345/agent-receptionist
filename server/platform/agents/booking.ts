@@ -27,6 +27,8 @@ export interface BookingState {
   name?: string
   phone?: string
   offered?: string[]
+  /** times we re-asked the same choice (room / slot) without an answer; drives a shorter, then a yes/no re-ask */
+  reasks?: number
   expecting?: 'treatment' | 'location' | 'date' | 'slot' | 'dates' | 'guests' | 'room' | 'name' | 'phone' | 'confirm'
   pending?: { id: string; args: Record<string, unknown>; summary: string }
   done?: Booking
@@ -68,18 +70,43 @@ export function extractInto(s: BookingState, t: Tenant, text: string, today: str
     if (time) s.time = time
     else if (s.offered?.length && /\b(first|earlier|earliest|that one|the first)\b/i.test(text)) s.time = s.offered[0]
     else if (s.offered && s.offered.length > 1 && /\b(second|later|latter|other one)\b/i.test(text)) s.time = s.offered[1]
+    else if (s.expecting === 'slot' && s.offered?.length === 1 && YES_ISH.test(text)) s.time = s.offered[0]
   } else {
-    if (dates[0]) s.checkIn = dates[0]
-    if (dates[1]) s.checkOut = dates[1]
+    // New dates or party size invalidate what was offered, so availability is checked again.
+    if (dates[0] && dates[0] !== s.checkIn) { s.checkIn = dates[0]; s.offered = undefined }
+    if (dates[1] && dates[1] !== s.checkOut) { s.checkOut = dates[1]; s.offered = undefined }
     const nights = parseNights(text)
-    if (nights && s.checkIn && !dates[1]) s.checkOut = addDays(s.checkIn, nights)
+    if (nights && s.checkIn && !dates[1]) {
+      const out = addDays(s.checkIn, nights)
+      if (out !== s.checkOut) { s.checkOut = out; s.offered = undefined }
+    }
     const g = parseGuests(text)
-    if (g) s.guests = g
+    if (g && g !== s.guests) { s.guests = g; s.offered = undefined }
     const room = matchOption(text, t.hotel!.rooms.map((r) => r.type), ROOM_SYNONYMS)
     if (room) s.roomType = room
     else if (s.offered?.length && /\b(first|cheaper|cheapest|that one)\b/i.test(text)) s.roomType = s.offered[0]
     else if (s.offered && s.offered.length > 1 && /\b(second|other one|more expensive)\b/i.test(text)) s.roomType = s.offered[1]
+    else if (s.expecting === 'room' && s.offered?.length === 1 && YES_ISH.test(text)) s.roomType = s.offered[0]
   }
+}
+
+/** A short "yes" style answer (STT gives lower-case, often without punctuation). */
+const YES_ISH = /^\s*(yes|yeah|yep|yup|sure|ok|okay|fine|that'?s fine|sounds good|perfect|great|go ahead|please)\b/i
+
+/**
+ * The caller answered an offer (rooms or times) without picking one. Re-asking with the full
+ * offer sentence again sounds like a loop, so: first a short re-ask naming the options, then
+ * narrow to the first option as a yes/no question, which a plain "yes" can answer.
+ */
+function reaskChoice(s: BookingState, what: 'room' | 'time', label: (x: string) => string): AgentReply {
+  const opts = s.offered ?? []
+  s.reasks = (s.reasks ?? 0) + 1
+  if (s.reasks === 1 && opts.length > 1) {
+    return reply(`Sorry, which ${what} would you like: the ${label(opts[0])}, or the ${label(opts[1])}? You can just say the first or the second.`, `reask_${what}`, opts.map(label))
+  }
+  const first = opts[0]!
+  s.offered = [first]
+  return reply(what === 'room' ? `Shall I put you in the ${label(first)}?` : `Shall I book you in for ${label(first)}?`, `reask_${what}_yes_no`, [label(first)])
 }
 
 export interface BookingDeps {
@@ -147,6 +174,7 @@ async function dentalNext(d: BookingDeps, s: BookingState, invoke: Invoke): Prom
     s.expecting = 'date'
     return reply('What day would suit you?', 'ask_date')
   }
+  if (!s.time && s.expecting === 'slot' && s.offered?.length) return reaskChoice(s, 'time', spokenTime)
   if (!s.time || !s.offered?.includes(s.time)) {
     const r = await invoke<string[]>('check_availability', { date: s.date, treatment: s.treatment, location: s.location })
     if (!r.ok) return reply("Sorry, I can't see the diary right now. I'll pass you to the team.", 'check_availability:failed', [], { escalate: { reason: `tool_failure:check_availability:${r.error}` } })
@@ -168,11 +196,13 @@ async function dentalNext(d: BookingDeps, s: BookingState, invoke: Invoke): Prom
       return reply(`${lead}${lead ? 'on' : 'On'} ${spokenDate(s.date)} I have ${opts.map(spokenTime).join(' or ')}. Which suits you?`, 'offer_slots', opts.map(spokenTime))
     }
   }
+  s.reasks = undefined
   if (!s.name) {
     s.expecting = 'name'
     return reply("Great. Can I take your full name?", 'ask_name')
   }
   if (!s.phone) {
+    if (s.expecting === 'phone') return reply("Sorry, I didn't catch a number. Could you say the phone number, digit by digit?", 'reask_phone')
     s.expecting = 'phone'
     return reply(`Thanks, ${s.name.split(' ')[0]}. And the best number to reach you on?`, 'ask_phone')
   }
@@ -197,6 +227,7 @@ async function hotelNext(d: BookingDeps, s: BookingState, invoke: Invoke): Promi
     s.expecting = 'guests'
     return reply('And how many guests will there be?', 'ask_guests')
   }
+  if (!s.roomType && s.expecting === 'room' && s.offered?.length) return reaskChoice(s, 'room', (x) => x)
   if (!s.roomType || !s.offered?.includes(s.roomType)) {
     const r = await invoke<RoomOption[]>('check_room_availability', { check_in: s.checkIn, check_out: s.checkOut, guests: s.guests })
     if (!r.ok) return reply("Sorry, I can't see availability right now. I'll pass you to the team.", 'check_room_availability:failed', [], { escalate: { reason: `tool_failure:check_room_availability:${r.error}` } })
@@ -219,11 +250,13 @@ async function hotelNext(d: BookingDeps, s: BookingState, invoke: Invoke): Promi
       return reply(`${lead}${lead ? 'for' : 'For'} ${nights} night${nights > 1 ? 's' : ''} from ${spokenDate(s.checkIn)}, I have ${g.map((x, i) => `${i ? 'or ' : ''}${article(x)} ${x}`).join(', ')}. Which would you like?`, 'offer_rooms', g)
     }
   }
+  s.reasks = undefined
   if (!s.name) {
     s.expecting = 'name'
     return reply('Lovely. Can I take the name for the booking?', 'ask_name')
   }
   if (!s.phone) {
+    if (s.expecting === 'phone') return reply("Sorry, I didn't catch a number. Could you say the phone number, digit by digit?", 'reask_phone')
     s.expecting = 'phone'
     return reply(`Thanks, ${s.name.split(' ')[0]}. And a contact number?`, 'ask_phone')
   }

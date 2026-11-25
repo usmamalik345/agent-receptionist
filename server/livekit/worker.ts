@@ -30,7 +30,7 @@ import { Platform } from '../platform/orchestrator.ts'
 import { loadTenants } from '../platform/registry.ts'
 import { defaultTraceSink } from '../tracing.ts'
 import { createVoiceTurnMeter, latencyLogFields, type VoiceTurnMeter } from './latency.ts'
-import { livekitModels } from './models.ts'
+import { livekitModels, sttModelOptions, ttsOptions, WORKER_PROCESS_OPTIONS } from './models.ts'
 import { PlatformLlmPlaceholder, VOICE_ACK } from './placeholderLlm.ts'
 import { VoiceSession } from './session.ts'
 import { jobRoomIdentity } from './tenant.ts'
@@ -52,6 +52,21 @@ export function lastUserText(chatCtx: ChatContext): string {
     }
   }
   return ''
+}
+
+/** Say VOICE_ACK only if the orchestrator has not answered within this many ms. */
+const ACK_AFTER_MS = 900
+
+export async function settlesWithin(p: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms)
+  })
+  try {
+    return await Promise.race([p.then(() => true, () => true), timeout])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
 
 async function createWorkerPlatform(): Promise<{ platform: Platform; tenants: Map<string, { id: string }> }> {
@@ -100,8 +115,10 @@ export default defineAgent({
       log.warn('livekit_unknown_tenant', { room: roomName })
       await ctx.connect()
       const session = new voice.AgentSession({
-        tts: new inference.TTS({ model: models.tts }),
-        stt: new inference.STT({ model: models.stt, language: 'en' }),
+        tts: new inference.TTS(ttsOptions()),
+        stt: new inference.STT({ model: models.stt, language: 'en', modelOptions: sttModelOptions(models.stt) }),
+        vad: null,
+        turnHandling: { turnDetection: 'stt' },
       })
       await session.start({
         agent: voice.Agent.create({ instructions: 'Explain the room must be named after a tenant.' }),
@@ -117,16 +134,23 @@ export default defineAgent({
     // which is why STT finals produced no speech on the first live user call.
     const sessionLlm = new PlatformLlmPlaceholder()
     const session = new voice.AgentSession<WorkerUserData>({
-      stt: new inference.STT({ model: models.stt, language: 'en' }),
-      tts: new inference.TTS({ model: models.tts }),
+      stt: new inference.STT({ model: models.stt, language: 'en', modelOptions: sttModelOptions(models.stt) }),
+      tts: new inference.TTS(ttsOptions()),
       llm: sessionLlm,
       userData,
-      // VAD-only: skip the on-box turn-detector/EOU model (CPU + 2.5s uncertain delays).
+      // No local VAD: the default Silero VAD ran on the laptop CPU and fell 5-15s behind realtime
+      // (calls felt stuck / not listening). AssemblyAI ends the turn server-side instead, and
+      // interruptions come from STT transcripts.
+      vad: null,
       turnHandling: {
-        turnDetection: 'vad',
-        endpointing: { mode: 'fixed', minDelay: 400, maxDelay: 800 },
-        preemptiveGeneration: { enabled: true, preemptiveTts: true },
-        interruption: { minDuration: 700, minWords: 2, resumeFalseInterruption: true },
+        turnDetection: 'stt',
+        // applied after AssemblyAI's own end-of-turn, so keep it small
+        endpointing: { mode: 'fixed', minDelay: 150, maxDelay: 1500 },
+        // Off: llmNode advances the booking state machine, so a speculative run on an interim
+        // transcript (then re-run on the final one) could repeat or skip a step.
+        preemptiveGeneration: { enabled: false },
+        // One word ("yes", "no", "Friday") must count, otherwise short answers were dropped.
+        interruption: { minDuration: 500, minWords: 1, resumeFalseInterruption: true },
       },
     })
 
@@ -148,9 +172,11 @@ export default defineAgent({
         meter.markSttFinal()
         log.info('livekit_llm_start', { tenant: tenantId, call_id: started.callId, chars_in: text.length })
         try {
-          // Start TTS immediately so a ~7s Groq turn is not cancelled by barge-in or the silence timer.
-          yield VOICE_ACK
-          const { result, latency } = await data.voice.turn(text, meter)
+          // Only say the short acknowledgement when the orchestrator is slow (Groq turn), so quick
+          // template replies are not prefixed with "Sure, let me check." on every turn.
+          const pending = data.voice.turn(text, meter)
+          if (!(await settlesWithin(pending, ACK_AFTER_MS))) yield VOICE_ACK
+          const { result, latency } = await pending
           log.info('livekit_llm_done', {
             tenant: tenantId,
             call_id: started.callId,
@@ -220,7 +246,7 @@ export default defineAgent({
     await session.start({ agent, room: ctx.room })
     await ctx.connect()
     await session.say(started.greeting)
-    log.info('livekit_job_ready', { tenant: tenantId, call_id: started.callId, room: roomName, stt: models.stt, tts: models.tts })
+    log.info('livekit_job_ready', { tenant: tenantId, call_id: started.callId, room: roomName, stt: models.stt, tts: models.tts, turn_detection: 'stt', tts_rate: ttsOptions().modelOptions.speaking_rate ?? null })
   },
 })
 
@@ -241,5 +267,5 @@ if (launchedAsMain()) {
   }
   const modelsNote = livekitModels()
   createLogger({ service: 'livekit-worker' }).info('worker_starting', { stt: modelsNote.stt, tts: modelsNote.tts })
-  cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url) }))
+  cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), ...WORKER_PROCESS_OPTIONS }))
 }
