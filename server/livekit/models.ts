@@ -70,10 +70,11 @@ export function sttModelOptions(model: string): Record<string, unknown> {
  * Worker process settings. The laptop worker used to pre-spawn up to 4 idle job processes
  * (production default) that, with the on-device Silero VAD, starved the CPU: VAD ran 5-15s
  * behind realtime and runner initialisation timed out. One idle process is enough for a
- * single receptionist line; a longer init timeout covers a cold laptop.
+ * single receptionist line; a 60s init timeout covers a cold laptop on battery (the worker is
+ * prebuilt to plain JS, so a process normally initialises in about a second).
  */
 export const WORKER_PROCESS_OPTIONS = {
   numIdleProcesses: 1,
-  initializeProcessTimeout: 30_000,
+  initializeProcessTimeout: 60_000,
   loadThreshold: 0.85,
 } as const

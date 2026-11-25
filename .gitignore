@@ -38,3 +38,6 @@ metrics/
 
 # local SQLite database
 data/
+
+# Prebuilt LiveKit worker (npm run agent:build)
+dist-agent

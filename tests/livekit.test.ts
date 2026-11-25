@@ -300,3 +300,17 @@ test('voice tuning: calmer Inworld pace, AssemblyAI end-of-turn, one idle proces
   assert.equal(WORKER_PROCESS_OPTIONS.numIdleProcesses, 1)
   assert.ok(WORKER_PROCESS_OPTIONS.initializeProcessTimeout >= 20_000)
 })
+
+test('one agent per room: a second job sees the existing agent and leaves', async () => {
+  const { otherAgentInRoom } = await import('../server/livekit/worker.ts')
+  const { ParticipantKind } = await import('@livekit/rtc-node')
+  assert.equal(otherAgentInRoom([{ kind: ParticipantKind.STANDARD, identity: 'caller' }], 'agent-me'), null)
+  assert.equal(otherAgentInRoom([{ kind: ParticipantKind.STANDARD, identity: 'caller' }, { kind: ParticipantKind.AGENT, identity: 'agent-old' }], 'agent-me'), 'agent-old')
+  assert.equal(otherAgentInRoom([{ kind: ParticipantKind.AGENT, identity: 'agent-me' }], 'agent-me'), null)
+})
+
+test('prebuilt worker: tenants dir resolves from any depth', async () => {
+  const { DEFAULT_TENANTS_DIR, loadTenants } = await import('../server/platform/registry.ts')
+  assert.match(DEFAULT_TENANTS_DIR, /config[\\/]tenants$/)
+  assert.ok(loadTenants(DEFAULT_TENANTS_DIR).tenants.size > 0)
+})

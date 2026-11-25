@@ -39,7 +39,9 @@
     "db:user": "tsx scripts/db.mts user",
     "test:pg": "tsx --test tests/db-postgres.test.ts",
     "agent:dev": "tsx server/livekit/worker.ts dev",
-    "agent:start": "tsx server/livekit/worker.ts start"
+    "agent:start": "tsx server/livekit/worker.ts start",
+    "agent:build": "node scripts/build-agent.mjs",
+    "agent:prod": "node dist-agent/worker.mjs start"
   },
   "dependencies": {
     "@livekit/agents": "^1.10.1",

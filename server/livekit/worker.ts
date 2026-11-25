@@ -3,7 +3,11 @@
  * Barge-in / interruptions are handled by the Agents SDK.
  *
  * Run (from the repo root, with LIVEKIT_* in the environment):
- *   npm run agent:dev
+ *   npm run agent:dev                      (tsx, for development)
+ *   npm run agent:build && npm run agent:prod   (prebuilt JS: job processes start in ~1s)
+ *
+ * Job processes import this module, so nothing heavy runs at import time: the platform
+ * (22 tenants, persistence) is built once per job process in prewarm, never per job.
  *
  * Do not set agentName: automatic dispatch joins any new room (console + Agents Playground).
  * Tenant comes from the room name (`erth-abu-dhabi-xxxx`) or room/participant metadata.
@@ -20,7 +24,8 @@ import {
   voice,
   AgentSessionEventTypes,
 } from '@livekit/agents'
-import type { ChatContext } from '@livekit/agents'
+import type { ChatContext, JobProcess } from '@livekit/agents'
+import { ParticipantKind } from '@livekit/rtc-node'
 import { createResponseCache } from '../cache.ts'
 import { loadLatencyConfig } from '../latency.ts'
 import { createPersistence } from '../platform/bootstrap.ts'
@@ -97,15 +102,44 @@ async function createWorkerPlatform(): Promise<{ platform: Platform; tenants: Ma
   return { platform, tenants }
 }
 
-const boot = createWorkerPlatform()
+type Boot = Awaited<ReturnType<typeof createWorkerPlatform>>
+let bootPromise: Promise<Boot> | null = null
+/** Platform for this process, built on first use (prewarm in a job process), then reused. */
+function getBoot(): Promise<Boot> {
+  bootPromise ??= createWorkerPlatform()
+  return bootPromise
+}
+
+/** Another agent already in the room (e.g. a re-dispatched job after a slow start)? */
+export function otherAgentInRoom(participants: Iterable<{ kind?: ParticipantKind; identity?: string }>, selfIdentity?: string): string | null {
+  for (const p of participants) {
+    if (p.kind === ParticipantKind.AGENT && p.identity !== selfIdentity) return p.identity ?? 'agent'
+  }
+  return null
+}
+
 const models = livekitModels()
 const silenceBudgetMs = loadLatencyConfig().callerSilenceMs
 
 export default defineAgent({
+  prewarm: async (_proc: JobProcess) => {
+    const t0 = Date.now()
+    await getBoot()
+    createLogger({ service: 'livekit-worker' }).info('job_process_prewarmed', { ms: Date.now() - t0 })
+  },
   entry: async (ctx: JobContext) => {
-    const { platform, tenants } = await boot
+    const { platform, tenants } = await getBoot()
     const log = createLogger({ service: 'livekit-worker' })
     const { name: roomName, metadata: roomMeta } = jobRoomIdentity(ctx.job, ctx.room)
+    // One receptionist per room: connect first, and if an agent is already there (the
+    // server re-dispatched the room, or the caller rejoined), leave without greeting.
+    await ctx.connect()
+    const existing = otherAgentInRoom(ctx.room.remoteParticipants.values(), ctx.room.localParticipant?.identity)
+    if (existing) {
+      log.warn('livekit_duplicate_agent_exit', { room: roomName, existing })
+      ctx.shutdown('agent already in room')
+      return
+    }
     const voiceCall = new VoiceSession(platform, tenants.keys(), {
       logger: log,
       fallbackTenant: process.env.LIVEKIT_DEFAULT_TENANT?.trim() || null,
@@ -113,7 +147,6 @@ export default defineAgent({
     const tenantId = voiceCall.tenantFor(roomName, roomMeta)
     if (!tenantId) {
       log.warn('livekit_unknown_tenant', { room: roomName })
-      await ctx.connect()
       const session = new voice.AgentSession({
         tts: new inference.TTS(ttsOptions()),
         stt: new inference.STT({ model: models.stt, language: 'en', modelOptions: sttModelOptions(models.stt) }),
@@ -244,7 +277,6 @@ export default defineAgent({
     })
 
     await session.start({ agent, room: ctx.room })
-    await ctx.connect()
     await session.say(started.greeting)
     log.info('livekit_job_ready', { tenant: tenantId, call_id: started.callId, room: roomName, stt: models.stt, tts: models.tts, turn_detection: 'stt', tts_rate: ttsOptions().modelOptions.speaking_rate ?? null })
   },
@@ -265,6 +297,9 @@ if (launchedAsMain()) {
     process.stderr.write('LiveKit worker: set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET (see .env.example), then retry.\n')
     process.exit(1)
   }
+  // No local VAD / turn-detector is used, so job and inference processes skip loading the
+  // native local-inference model (saves seconds of CPU per process on a laptop).
+  process.env.LIVEKIT_AGENTS_PRELOAD_LOCAL_INFERENCE ??= '0'
   const modelsNote = livekitModels()
   createLogger({ service: 'livekit-worker' }).info('worker_starting', { stt: modelsNote.stt, tts: modelsNote.tts })
   cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), ...WORKER_PROCESS_OPTIONS }))
