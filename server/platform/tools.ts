@@ -96,6 +96,8 @@ export const ALLOW: Record<AgentName, ReadonlySet<string>> = {
   triage: new Set(),
   faq: new Set(['get_hours', 'search_knowledge', 'get_prices', 'get_policy']),
   booking: new Set(['check_availability', 'book_appointment', 'check_room_availability', 'book_room', 'get_prices']),
+  /** meta agent answers from templates only */
+  meta: new Set(),
   guard: new Set(),
   human: new Set(),
 }

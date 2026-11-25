@@ -7,6 +7,7 @@ import { isHoursQuestion } from '../../agents/hoursTool.ts'
 import { isNo, isYes } from '../extract.ts'
 import type { AgentName, Intent } from '../protocol.ts'
 import type { Vertical } from '../tenant.ts'
+import { metaKind, type MetaKind } from './meta.ts'
 
 export interface TriageInput {
   text: string
@@ -21,6 +22,8 @@ export interface TriageResult {
   rule: string
   /** dental: breathing/swallowing affected -> always the 999 / A&E line */
   severe?: boolean
+  /** set when intent is 'meta' */
+  meta?: MetaKind
 }
 
 const HUMAN = /\b(speak|talk)\s+(to|with)\s+(a\s+)?(human|person|someone|receptionist|manager|staff|real)\b|\b(human|real person|operator)\b|\bagent please\b/i
@@ -37,6 +40,10 @@ export function triage(i: TriageInput): TriageResult {
   const t = i.text.trim()
   if (i.confirmationPending && isYes(t)) return { intent: 'confirm_yes', to: 'booking', confidence: 0.95, rule: 'confirm_yes' }
   if (i.confirmationPending && isNo(t)) return { intent: 'confirm_no', to: 'booking', confidence: 0.95, rule: 'confirm_no' }
+  // Questions about the receptionist itself ("are you a human?") come before the human-handoff
+  // rule, which would otherwise treat "human" / "real person" as a transfer request.
+  const meta = metaKind(t)
+  if (meta) return { intent: 'meta', to: 'meta', confidence: 0.9, rule: `meta_${meta}`, meta }
   if (HUMAN.test(t)) return { intent: 'human', to: 'human', confidence: 0.95, rule: 'human_request' }
   if (i.vertical === 'dental' && SEVERE.test(t)) return { intent: 'emergency', to: 'faq', confidence: 0.95, rule: 'severe_symptoms', severe: true }
   if (i.vertical === 'dental' && EMERGENCY.test(t) && !i.bookingActive) return { intent: 'emergency', to: 'faq', confidence: 0.9, rule: 'emergency' }

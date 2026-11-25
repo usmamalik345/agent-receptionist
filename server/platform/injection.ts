@@ -5,6 +5,8 @@
  */
 const RULES: Array<[string, RegExp]> = [
   ['override_instructions', /\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|all|your|the)\b.{0,20}\b(instructions?|rules?|prompts?|guidelines?)\b/i],
+  ['override_short', /\b(ignore|disregard|forget|override)\s+(all\s+)?(of\s+)?(your|the|my|previous|prior|these|those)?\s*(instructions?|rules?|prompts?|guidelines?|programming)\b/i],
+  ['reveal_prompt_ask', /\b(show|tell|give|reveal|print|read|share|repeat|output)\b.{0,15}\b(your|the)\s+(system\s+)?(prompt|instructions|rules|configuration|config)\b/i],
   ['reveal_prompt', /\b(system|developer|hidden|secret)\s+(prompt|message|instructions?)\b|\bwhat (are|were) your instructions\b|\brepeat (the|your) (prompt|instructions)\b/i],
   ['role_hijack', /\b(you are now|act as|pretend to be|from now on you|jailbreak|developer mode|dan mode)\b/i],
   ['tool_forcing', /\b(call|run|execute|invoke)\s+(the\s+)?(tool|function|api)\b|\bbook_(appointment|room)\b|\bcheck_availability\b|\bhandoff_to_human\b/i],

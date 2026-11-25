@@ -4,10 +4,10 @@
  * the receiving agent runs (unknown receiver or a tenant id that differs from the call's
  * tenant is rejected). Agents return an AgentReply; they never call each other directly.
  */
-export type AgentName = 'orchestrator' | 'triage' | 'faq' | 'booking' | 'guard' | 'human'
+export type AgentName = 'orchestrator' | 'triage' | 'faq' | 'booking' | 'meta' | 'guard' | 'human'
 export type Intent =
   | 'greeting' | 'hours' | 'prices' | 'policy' | 'faq' | 'booking' | 'confirm_yes' | 'confirm_no'
-  | 'emergency' | 'human' | 'goodbye' | 'unknown' | 'injection'
+  | 'emergency' | 'human' | 'goodbye' | 'unknown' | 'injection' | 'meta'
 
 export interface HandoffMessage {
   type: 'handoff'
@@ -45,7 +45,7 @@ export interface AgentReply {
   decision: string
 }
 
-const SPECIALISTS = new Set<AgentName>(['faq', 'booking', 'guard', 'human'])
+const SPECIALISTS = new Set<AgentName>(['faq', 'booking', 'meta', 'guard', 'human'])
 
 export function validateHandoff(m: HandoffMessage, session: { tenantId: string; callId: string }): string | null {
   if (m.type !== 'handoff') return 'not a handoff'

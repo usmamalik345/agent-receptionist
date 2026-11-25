@@ -14,6 +14,7 @@ import { CallTrace, type Sink, type TurnTrace } from '../tracingCore.ts'
 import { emptyBooking, localToday, resumePrompt, runBookingAgent, type BookingState } from './agents/booking.ts'
 import { CLARIFY_TEXT, runFaqAgent } from './agents/faq.ts'
 import { buildLeakIndex, runGuardAgent, type LeakIndex } from './agents/guard.ts'
+import { runMetaAgent } from './agents/meta.ts'
 import { triage, type TriageResult } from './agents/triage.ts'
 import { INJECTION_REPLY, screenInjection } from './injection.ts'
 import { silentLogger, type Logger } from './logger.ts'
@@ -252,6 +253,8 @@ export class Platform {
       // 3) Specialist
       if (tr.to === 'human') {
         reply = await this.humanHandoff(t, ctx, tools, 'caller_asked')
+      } else if (tr.to === 'meta') {
+        reply = await agentSpan('meta', () => runMetaAgent(t, tr.meta ?? 'identity', { bookingActive: s.booking.active }), (r) => ({ decision: r.decision, tools: [], tokens: null, model: 'rules' }))
       } else if (tr.to === 'booking') {
         if (tr.intent === 'confirm_yes' && s.booking.pending) ctx.confirmedId = s.booking.pending.id
         const intent = tr.intent === 'confirm_yes' || tr.intent === 'confirm_no' ? tr.intent : 'booking'
@@ -281,7 +284,8 @@ export class Platform {
     if (!g.blocked && reply.source === 'llm' && reply.decision === 'llm:primary') void this.cache.set(this.cache.key(text, t.id, t.policyVersion), out)
     if (g.blocked) this.log.warn('guard_blocked', { tenant: t.id, call_id: callId, violations: g.violations.map((v) => v.kind), cross_tenant: g.crossTenant })
     // Side question answered during a booking: resume the booking (added after the guard; fixed template text)
-    if (!g.blocked && reply.agent === 'faq' && s.booking.active && !s.escalated && tr.intent !== 'goodbye') {
+    // Same after a meta answer or a blocked injection: the booking step is asked again, state untouched.
+    if (!g.blocked && (reply.agent === 'faq' || reply.agent === 'meta' || reply.agent === 'guard') && s.booking.active && !s.escalated && tr.intent !== 'goodbye') {
       const next = resumePrompt(s.booking)
       if (next) out = `${out} ${next}`
     }
