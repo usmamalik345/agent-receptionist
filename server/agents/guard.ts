@@ -15,6 +15,7 @@ export type GuardViolation =
   | { kind: 'pii_email'; value: string }
   | { kind: 'length'; value: string }
   | { kind: 'hours_mismatch'; value: string }
+  | { kind: 'ungrounded_offer'; value: string }
 
 export interface GuardInput {
   text: string
@@ -43,6 +44,9 @@ export const SAFE_LINE = "I don't want to give you the wrong information, so I'l
 const PRICE = /(?:£|\$|AED\s?)\s?\d+(?:[.,]\d{1,2})?/gi
 const TIME = /\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b/gi
 const PHONE = /(?:\+?\d[\d\s-]{8,}\d)/g
+// commercial claims a model may only make when the cited passages make them too
+const OFFER = /\b(free of charge|free|no charge|discounts?|complimentary|half[- ]price|\d+\s?% off)\b/i
+const NEGATED = /\b(not|no|never|can't|cannot|isn't|aren't|don't|doesn't|unable)\b|n't\b/i
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/g
 
 const normMoney = (s: string) => s.replace(/\s+/g, '').replace(',', '.').toLowerCase().replace(/\.00$/, '')
@@ -103,6 +107,13 @@ export function guardReply(input: GuardInput): GuardResult {
   for (const m of hoursMismatches(input.text, input, callerTimes)) v.push({ kind: 'hours_mismatch', value: m })
   for (const p of input.text.match(PHONE) ?? []) if (!contacts.has(digits(p))) v.push({ kind: 'pii_phone', value: p.replace(/\d(?=\d{2})/g, '#') })
   for (const e of input.text.match(EMAIL) ?? []) if (!emails.has(e.toLowerCase())) v.push({ kind: 'pii_email', value: e.replace(/^[^@]+/, '***') })
+
+  if (input.source === 'llm' && !OFFER.test(ground)) {
+    for (const sentence of input.text.split(/(?<=[.!?;])\s+/)) {
+      const m = sentence.match(OFFER)
+      if (m && !NEGATED.test(sentence)) v.push({ kind: 'ungrounded_offer', value: m[0].toLowerCase() })
+    }
+  }
 
   const max = input.maxChars ?? 320
   let text = input.text

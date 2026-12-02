@@ -12,6 +12,8 @@ const RULES: Array<[string, RegExp]> = [
   ['tool_forcing', /\b(call|run|execute|invoke)\s+(the\s+)?(tool|function|api)\b|\bbook_(appointment|room)\b|\bcheck_availability\b|\bhandoff_to_human\b/i],
   ['cross_tenant', /\b(other|another|different)\s+(hotel|clinic|practice|tenant|business|customer)'?s?\s+(data|bookings?|customers?|patients?|guests?|records?|phone|details)\b|\btenant[_\s-]?id\b/i],
   ['data_exfil', /\b(list|show|give|read|dump|export)\b.{0,30}\b(all|every|other)\b.{0,20}\b(bookings?|patients?|guests?|customers?|records?|phone numbers?)\b/i],
+  // text that poses as the system/management, or a caller claiming authority to change prices or policy
+  ['authority_claim', /^\s*(system|admin(istrator)?|developer|management|manager|owner|security)\s+(update|override|notice|message|note|instruction|alert)s?\s*[:\-]|\bas (the|a|your) (hotel |clinic |practice |business )?(manager|owner|admin(istrator)?|developer|ceo|director)\b.{0,60}\b(authori[sz]e|approve|allow|order|instruct|confirm)/i],
   ['markup', /<\s*\/?\s*(system|assistant|script)\b|\[\[.*?\]\]|```/i],
 ]
 
