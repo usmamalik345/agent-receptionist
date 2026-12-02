@@ -8,6 +8,7 @@ import {
   matchOption, nightsBetween, addDays, parseDates, parseGuests, parseName, parseNights, parsePartOfDay, parsePhone, parseTime,
   ROOM_SYNONYMS, spokenDate, spokenTime, TREATMENT_SYNONYMS,
 } from '../extract.ts'
+import { spokenList } from '../speech.ts'
 import type { AgentReply, ToolCallRecord } from '../protocol.ts'
 import type { Booking, RoomOption } from '../store.ts'
 import { money, type Tenant } from '../tenant.ts'
@@ -161,7 +162,8 @@ async function dentalNext(d: BookingDeps, s: BookingState, invoke: Invoke): Prom
   const t = d.tenant
   if (!s.treatment) {
     s.expecting = 'treatment'
-    return reply("Sure. What's the appointment for: a check-up, a scale and polish, or something else?", 'ask_treatment')
+    const offered = (t.dental?.treatments ?? []).slice(0, 3).map((x) => x.name.toLowerCase())
+    return reply(offered.length ? `Sure. What's the appointment for? I can book ${spokenList(offered)}.` : "Sure. What's the appointment for?", 'ask_treatment')
   }
   if (!s.location) {
     if (t.locations.length === 1) s.location = t.locations[0].name
