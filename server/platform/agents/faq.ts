@@ -48,7 +48,7 @@ export async function runFaqAgent(d: FaqDeps, text: string, tr: TriageResult): P
       return reply(`Thanks for calling ${brand(t)}. Bye for now.`, 'goodbye', [])
     case 'emergency': {
       const e = t.dental!.emergency
-      if (tr.severe) return reply(`${e.severeAdvice} ${e.message}`, 'emergency_severe', [e.severeAdvice, e.message], { escalate: { reason: 'severe_symptoms' } })
+      if (tr.severe) return reply(e.severeAdvice, 'emergency_severe', [e.severeAdvice], { escalate: { reason: 'severe_symptoms' } })
       return reply(`I'm sorry you're in pain. ${e.message} Would you like me to book an emergency appointment?`, 'emergency', [e.message])
     }
     case 'hours': {
