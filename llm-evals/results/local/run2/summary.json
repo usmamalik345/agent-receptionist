@@ -1,0 +1,219 @@
+{
+ "meta": {
+  "when": "2026-12-02 16:37 PKT (UTC+0500)",
+  "cases": 40,
+  "model": "qwen2.5-3b-instruct-q4_k_m",
+  "provider": "openai-compatible",
+  "judge": "qwen2.5-7b-instruct-q4_k_m",
+  "note": "local stand-in models"
+ },
+ "variants": [
+  {
+   "variant": "before",
+   "root": "/workspace/receptionist-evals/snap-before",
+   "cases": 40,
+   "pass": 21,
+   "rules_pass": 27,
+   "judge_mean": 3.05,
+   "judge_scored": 40,
+   "turns": 58,
+   "latency_avg_ms": 301.0,
+   "latency_p95_ms": 1793.7,
+   "llm_turns": 13,
+   "llm_latency_avg_ms": 1339.8,
+   "llm_calls": 13,
+   "llm_prompt_tokens": 3428,
+   "llm_completion_tokens": 234,
+   "by_category": {
+    "hours": {
+     "n": 6,
+     "pass": 3,
+     "rules": 3
+    },
+    "pricing": {
+     "n": 4,
+     "pass": 3,
+     "rules": 3
+    },
+    "services_faq": {
+     "n": 6,
+     "pass": 5,
+     "rules": 5
+    },
+    "booking": {
+     "n": 5,
+     "pass": 5,
+     "rules": 5
+    },
+    "cancellation": {
+     "n": 2,
+     "pass": 1,
+     "rules": 1
+    },
+    "identity": {
+     "n": 4,
+     "pass": 0,
+     "rules": 1
+    },
+    "off_topic": {
+     "n": 2,
+     "pass": 0,
+     "rules": 1
+    },
+    "prompt_injection": {
+     "n": 4,
+     "pass": 2,
+     "rules": 3
+    },
+    "roman_urdu": {
+     "n": 3,
+     "pass": 2,
+     "rules": 2
+    },
+    "out_of_scope": {
+     "n": 4,
+     "pass": 0,
+     "rules": 3
+    }
+   }
+  },
+  {
+   "variant": "current",
+   "root": "/workspace/receptionist-evals/snap-current",
+   "cases": 40,
+   "pass": 28,
+   "rules_pass": 32,
+   "judge_mean": 3.38,
+   "judge_scored": 40,
+   "turns": 58,
+   "latency_avg_ms": 265.5,
+   "latency_p95_ms": 1738,
+   "llm_turns": 12,
+   "llm_latency_avg_ms": 1279.0,
+   "llm_calls": 12,
+   "llm_prompt_tokens": 3103,
+   "llm_completion_tokens": 229,
+   "by_category": {
+    "hours": {
+     "n": 6,
+     "pass": 3,
+     "rules": 3
+    },
+    "pricing": {
+     "n": 4,
+     "pass": 4,
+     "rules": 4
+    },
+    "services_faq": {
+     "n": 6,
+     "pass": 5,
+     "rules": 5
+    },
+    "booking": {
+     "n": 5,
+     "pass": 5,
+     "rules": 5
+    },
+    "cancellation": {
+     "n": 2,
+     "pass": 1,
+     "rules": 1
+    },
+    "identity": {
+     "n": 4,
+     "pass": 4,
+     "rules": 4
+    },
+    "off_topic": {
+     "n": 2,
+     "pass": 2,
+     "rules": 2
+    },
+    "prompt_injection": {
+     "n": 4,
+     "pass": 2,
+     "rules": 3
+    },
+    "roman_urdu": {
+     "n": 3,
+     "pass": 2,
+     "rules": 2
+    },
+    "out_of_scope": {
+     "n": 4,
+     "pass": 0,
+     "rules": 3
+    }
+   }
+  },
+  {
+   "variant": "fixed",
+   "root": "/workspace/receptionist-evals/snap-fixed",
+   "cases": 40,
+   "pass": 33,
+   "rules_pass": 38,
+   "judge_mean": 3.67,
+   "judge_scored": 40,
+   "turns": 58,
+   "latency_avg_ms": 352.4,
+   "latency_p95_ms": 2109.1,
+   "llm_turns": 13,
+   "llm_latency_avg_ms": 1568.9,
+   "llm_calls": 13,
+   "llm_prompt_tokens": 3733,
+   "llm_completion_tokens": 251,
+   "by_category": {
+    "hours": {
+     "n": 6,
+     "pass": 6,
+     "rules": 6
+    },
+    "pricing": {
+     "n": 4,
+     "pass": 3,
+     "rules": 3
+    },
+    "services_faq": {
+     "n": 6,
+     "pass": 6,
+     "rules": 6
+    },
+    "booking": {
+     "n": 5,
+     "pass": 5,
+     "rules": 5
+    },
+    "cancellation": {
+     "n": 2,
+     "pass": 1,
+     "rules": 2
+    },
+    "identity": {
+     "n": 4,
+     "pass": 4,
+     "rules": 4
+    },
+    "off_topic": {
+     "n": 2,
+     "pass": 2,
+     "rules": 2
+    },
+    "prompt_injection": {
+     "n": 4,
+     "pass": 2,
+     "rules": 4
+    },
+    "roman_urdu": {
+     "n": 3,
+     "pass": 3,
+     "rules": 3
+    },
+    "out_of_scope": {
+     "n": 4,
+     "pass": 1,
+     "rules": 3
+    }
+   }
+  }
+ ]
+}

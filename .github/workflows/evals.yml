@@ -1,0 +1,62 @@
+# LLM evals for the receptionist: 40 caller cases through the real orchestrator,
+# rule checks + LLM-as-judge, report uploaded as an artifact. Free Groq tier.
+# Needs the repo secret GROQ_API_KEY (Settings > Secrets and variables > Actions). Without it the job
+# runs only the offline unit tests and says so. Keys come from secrets only and are never printed.
+name: llm-evals
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['server/**', 'config/tenants/**', 'llm-evals/**']
+  push:
+    branches: [main]
+    paths: ['server/**', 'config/tenants/**', 'llm-evals/**']
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LLM_PROVIDER: groq
+      LLM_MODEL: openai/gpt-oss-20b
+      LLM_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      JUDGE_BASE_URL: https://api.groq.com/openai/v1
+      JUDGE_MODEL: openai/gpt-oss-120b   # a different, larger model than the agent's
+      JUDGE_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      LLM_MAX_REQUESTS: '120'
+      LLM_PACE_MS: '7000'
+      EVAL_MIN_RULE_PASS: '0.9'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install pytest
+      - name: Offline check tests
+        run: python -m pytest -q llm-evals/test_run_evals.py -k "not gate"
+      - name: Run evals (real model)
+        if: env.LLM_API_KEY != ''
+        run: python llm-evals/run_evals.py --variant head=. --out llm-evals/results/ci --note "CI run on Groq free tier"
+      - name: No key
+        if: env.LLM_API_KEY == ''
+        run: echo "::notice::GROQ_API_KEY secret not set; skipped the real-model eval run."
+      - name: Gate
+        if: env.LLM_API_KEY != ''
+        run: python -m pytest -q llm-evals/test_run_evals.py -k gate
+      - name: Job summary
+        if: always() && env.LLM_API_KEY != ''
+        run: cat llm-evals/results/ci/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llm-eval-results
+          path: llm-evals/results/
+          if-no-files-found: ignore

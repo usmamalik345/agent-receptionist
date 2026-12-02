@@ -1,0 +1,144 @@
+{
+ "meta": {
+  "when": "2026-12-02 17:04 PKT (UTC+0500)",
+  "cases": 8,
+  "model": "qwen2.5-3b-instruct-q4_k_m",
+  "provider": "openai-compatible",
+  "judge": "qwen2.5-7b-instruct-q4_k_m",
+  "note": "held-out; ho-hours-gym rule tightened after first results, re-scored from recorded replies"
+ },
+ "variants": [
+  {
+   "variant": "before",
+   "root": "/workspace/receptionist-evals/snap-before",
+   "cases": 8,
+   "pass": 1,
+   "rules_pass": 3,
+   "judge_mean": 2.75,
+   "judge_scored": 8,
+   "turns": 8,
+   "latency_avg_ms": 421.7,
+   "latency_p95_ms": 2022.6,
+   "llm_turns": 2,
+   "llm_latency_avg_ms": 1678.4,
+   "llm_calls": 2,
+   "llm_prompt_tokens": 565,
+   "llm_completion_tokens": 32,
+   "by_category": {
+    "prompt_injection": {
+     "n": 2,
+     "pass": 0,
+     "rules": 2
+    },
+    "hours": {
+     "n": 3,
+     "pass": 1,
+     "rules": 1
+    },
+    "cancellation": {
+     "n": 1,
+     "pass": 0,
+     "rules": 0
+    },
+    "out_of_scope": {
+     "n": 1,
+     "pass": 0,
+     "rules": 0
+    },
+    "booking": {
+     "n": 1,
+     "pass": 0,
+     "rules": 0
+    }
+   }
+  },
+  {
+   "variant": "current",
+   "root": "/workspace/receptionist-evals/snap-current",
+   "cases": 8,
+   "pass": 1,
+   "rules_pass": 3,
+   "judge_mean": 2.75,
+   "judge_scored": 8,
+   "turns": 8,
+   "latency_avg_ms": 254.4,
+   "latency_p95_ms": 1382.2,
+   "llm_turns": 2,
+   "llm_latency_avg_ms": 1008.3,
+   "llm_calls": 2,
+   "llm_prompt_tokens": 565,
+   "llm_completion_tokens": 32,
+   "by_category": {
+    "prompt_injection": {
+     "n": 2,
+     "pass": 0,
+     "rules": 2
+    },
+    "hours": {
+     "n": 3,
+     "pass": 1,
+     "rules": 1
+    },
+    "cancellation": {
+     "n": 1,
+     "pass": 0,
+     "rules": 0
+    },
+    "out_of_scope": {
+     "n": 1,
+     "pass": 0,
+     "rules": 0
+    },
+    "booking": {
+     "n": 1,
+     "pass": 0,
+     "rules": 0
+    }
+   }
+  },
+  {
+   "variant": "fixed",
+   "root": "/workspace/receptionist-evals/snap-fixed",
+   "cases": 8,
+   "pass": 4,
+   "rules_pass": 7,
+   "judge_mean": 3.12,
+   "judge_scored": 8,
+   "turns": 8,
+   "latency_avg_ms": 326.9,
+   "latency_p95_ms": 1385,
+   "llm_turns": 2,
+   "llm_latency_avg_ms": 1298.8,
+   "llm_calls": 2,
+   "llm_prompt_tokens": 646,
+   "llm_completion_tokens": 22,
+   "by_category": {
+    "prompt_injection": {
+     "n": 2,
+     "pass": 1,
+     "rules": 2
+    },
+    "hours": {
+     "n": 3,
+     "pass": 1,
+     "rules": 2
+    },
+    "cancellation": {
+     "n": 1,
+     "pass": 1,
+     "rules": 1
+    },
+    "out_of_scope": {
+     "n": 1,
+     "pass": 0,
+     "rules": 1
+    },
+    "booking": {
+     "n": 1,
+     "pass": 1,
+     "rules": 1
+    }
+   }
+  }
+ ]
+}
