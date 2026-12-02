@@ -17,9 +17,10 @@ const DAY_RE: Record<DayKey, RegExp> = {
   mon: /\bmon(day)?s?\b/i, tue: /\btue(s|sday)?s?\b/i, wed: /\bwed(nesday)?s?\b/i, thu: /\bthu(rs|rsday)?s?\b/i,
   fri: /\bfri(day)?s?\b/i, sat: /\bsat(urday)?s?\b/i, sun: /\bsun(day)?s?\b/i,
 }
-const HOURS_Q = /\b(open|opening|close|closing|closed|hours?|what time|until|till|late)\b/i
+const HOURS_Q = /\b(open|opening|close|closing|closed|hours?|what time|until|till|late|latest|earliest)\b/i
 // Questions that mention hours but are really about something else -> leave to retrieval/LLM
-const NOT_HOURS = /\b(price|cost|fee|how much|book|appointment for|parking|address|where)\b/i
+// (also named facilities: the config only holds the business's own hours, so a spa/restaurant/pool question goes to retrieval)
+const NOT_HOURS = /\b(price|cost|fee|how much|book|appointment for|parking|address|where|spa|pool|gym|fitness|restaurant|breakfast|bar|kitchen|room service|kids club|beach|stay|last day)\b/i
 const GENERIC = /^(the|road|street|practice|clinic|branch|surgery|dental|care|hotel|resort|and)$/i
 
 export interface HoursAnswer {

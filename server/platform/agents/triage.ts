@@ -29,11 +29,15 @@ export interface TriageResult {
 const HUMAN = /\b(speak|talk)\s+(to|with)\s+(a\s+)?(human|person|someone|receptionist|manager|staff|real)\b|\b(human|real person|operator)\b|\bagent please\b/i
 const GOODBYE = /^(bye|goodbye|thanks?,? bye|that'?s all|no,? that'?s (it|all)|thank you,? bye)\b/i
 const GREETING = /^(hi|hello|hey|good (morning|afternoon|evening))[\s!.,]*$/i
-const BOOK_DENTAL = /\b(book|booking|appointment|make an appointment|see (a|the) dentist|check[- ]?up|availability|available|slot|come in|reschedule)\b/i
+const BOOK_DENTAL = /\b(book|booking|appointment|make an appointment|see (a|the) dentist|check[- ]?up|availability|available|slot|reschedule)\b/i
 const BOOK_HOTEL = /\b(book|booking|reserve|reservation|room for|a room|stay|availability|available|nights?)\b/i
 const PRICE = /\b(price|prices|cost|costs|how much|rate|rates|fee|fees|charge|tariff)\b/i
 const POLICY = /\b(check[- ]?in|check[- ]?out|cancel|cancellation|refund|policy)\b/i
-const EMERGENCY = /\b(emergency|severe pain|in (a lot of )?pain|toothache|swollen|swelling|bleeding|broken tooth|knocked out|abscess)\b/i
+const EMERGENCY = /\b(emergency|severe pain|in (a lot of )?pain|pain|toothache|hurts?|hurting|aching|throbbing|dard|swollen|swelling|bleeding|broken tooth|knocked out|abscess)\b/i
+// changing or cancelling something already booked: the receptionist cannot do that itself, so the team takes it
+const CHANGE_EXISTING = /\b(cancel|cancelling|canceling|reschedule|rearrange|move|change|postpone)\b.{0,25}\b(my|our|the)\b.{0,15}\b(appointment|booking|reservation|visit|stay)\b/i
+// a hotel guest asking about leaving day: answered from the check-out time, not from the desk hours
+const CHECKOUT_PHRASING = /\b(how late|how long|until when|till when)\b.{0,30}\b(stay|keep the room|leave|check)\b|\b(last day|departure day|day (we|i) leave)\b/i
 const SEVERE = /\b(can'?t|cannot|struggling to|hard to|difficult to)\s+(breathe|breath|swallow)\b|\bswelling\b.{0,40}\b(eye|neck|throat|breath)/i
 
 export function triage(i: TriageInput): TriageResult {
@@ -47,9 +51,10 @@ export function triage(i: TriageInput): TriageResult {
   if (HUMAN.test(t)) return { intent: 'human', to: 'human', confidence: 0.95, rule: 'human_request' }
   if (i.vertical === 'dental' && SEVERE.test(t)) return { intent: 'emergency', to: 'faq', confidence: 0.95, rule: 'severe_symptoms', severe: true }
   if (i.vertical === 'dental' && EMERGENCY.test(t) && !i.bookingActive) return { intent: 'emergency', to: 'faq', confidence: 0.9, rule: 'emergency' }
+  if (CHANGE_EXISTING.test(t) && !i.bookingActive) return { intent: 'human', to: 'human', confidence: 0.85, rule: 'change_existing_booking' }
   if (GOODBYE.test(t)) return { intent: 'goodbye', to: 'faq', confidence: 0.9, rule: 'goodbye' }
   if (GREETING.test(t)) return { intent: 'greeting', to: 'faq', confidence: 0.9, rule: 'greeting' }
-  if (i.vertical === 'hotel' && /\b(check[- ]?in|check[- ]?out)\b/i.test(t) && /\b(what time|when|time|until|early|late)\b/i.test(t)) return { intent: 'policy', to: 'faq', confidence: 0.9, rule: 'policy_times' }
+  if (i.vertical === 'hotel' && ((/\b(check[- ]?in|check[- ]?out)\b/i.test(t) && /\b(what time|when|time|until|early|late)\b/i.test(t)) || CHECKOUT_PHRASING.test(t))) return { intent: 'policy', to: 'faq', confidence: 0.9, rule: 'policy_times' }
   // A question in the middle of a booking is answered, then the booking resumes
   if (isHoursQuestion(t) && !/\b(book|appointment|reserve)\b/i.test(t)) return { intent: 'hours', to: 'faq', confidence: 0.9, rule: 'hours' }
   if (PRICE.test(t) && !/\b(book|reserve)\b/i.test(t)) return { intent: 'prices', to: 'faq', confidence: 0.85, rule: 'prices' }
