@@ -1,0 +1,2 @@
+# Copy to evals/contrib/<name>.jsonl to have the harness load it. This file is not loaded.
+{"id":"example-abbey-friday-close","tenant":"abbey-dental-studio","vertical":"dental","category":"hours","turns":[{"say":"What time do you close on Friday?","expect":{"agent":"faq","intent":"hours","tools":["get_hours"],"must":["9am to 4pm"]}}]}

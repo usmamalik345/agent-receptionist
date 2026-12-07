@@ -1,0 +1,47 @@
+# Builds the API image on every pull request and on main.
+# The job does not push the image, does not deploy, and does not call an LLM.
+# The latency harness is intentionally not run here. It refuses real keys when
+# GITHUB_ACTIONS=true, and it is meant to be run locally (mock, or a free-tier key).
+name: docker-image
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t receptionist:ci .
+      - name: Container starts and answers /healthz
+        run: |
+          set -euo pipefail
+          # Throwaway values so production boot checks pass. Not a credential.
+          docker run -d --name api \
+            -e CORS_ORIGINS=http://127.0.0.1:5173 \
+            -e AUTH_SECRET=ci-throwaway-secret-not-used-anywhere-else \
+            -e ALLOW_MEMORY_STORE=true \
+            -e LLM_PROVIDER=mock \
+            -p 127.0.0.1:8787:8787 \
+            receptionist:ci
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8787/healthz >/tmp/healthz.json; then
+              echo "healthz: $(cat /tmp/healthz.json)"
+              curl -fsS http://127.0.0.1:8787/readyz | tee /tmp/readyz.json
+              echo
+              python3 -c 'import json; body=json.load(open("/tmp/readyz.json")); assert body["ok"] is True and body["tenants"] > 0 and body["llm"]["provider"] == "mock", body; print("readyz ok", body["tenants"], "tenants", body["llm"]["provider"])' \
+                || { echo "readyz check failed"; docker logs api; exit 1; }
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "container did not become healthy"
+          docker logs api
+          exit 1

@@ -1,9 +1,15 @@
 # Multi-tenant receptionist API (server/platform/main.ts). The web demo is static (Vite) and
-# deploys separately (vercel.json). No secrets in the image: pass DATABASE_URL, AUTH_SECRET, LLM_API_KEY at runtime.
-# Local stack with Postgres: docker compose up --build (docker-compose.yml). Admin: docker compose exec api npm run db:user -- ...
+# deploys separately (vercel.json). No secrets are baked into the image.
+# NODE_ENV=production refuses to boot without CORS_ORIGINS, AUTH_SECRET (at least 32 characters),
+# and DATABASE_URL or ALLOW_MEMORY_STORE=true. LLM_PROVIDER defaults to mock; a key is optional.
+# Local Postgres + API: docker compose up --build (docker-compose.yml).
+# Admin user: docker compose exec api npm run db:user -- ...
 FROM node:24-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+# Playwright is a devDependency used by scripts/dental-ui-leak.mts. Its postinstall downloads
+# browsers this API image never runs. Skip that download so the build stays an API image.
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 RUN npm ci --no-audit --no-fund
 
 FROM node:24-slim
