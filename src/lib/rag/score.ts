@@ -34,6 +34,8 @@ export interface ScoredCase {
   refusalCorrect: boolean | null
   decision: RagAnswer['decision']
   generation: RagAnswer['generation']
+  /** Null when the generator was not called or it returned. */
+  providerError: string | null
   top: RagHit[]
 }
 
@@ -138,6 +140,7 @@ export function scoreCase(index: RagIndex, q: RagQuestion, answer: RagAnswer, k 
     refusalCorrect,
     decision: answer.decision,
     generation: answer.generation,
+    providerError: answer.providerError,
     top: answer.considered,
   }
 }

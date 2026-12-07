@@ -193,6 +193,9 @@
 .filters .btn[aria-pressed=true]{background:var(--t1);color:var(--panel);border-color:var(--t1)}
 .case-scroll{max-height:420px;overflow:auto;margin-top:8px}
 .rag-block{border-top:1px solid var(--line)}
+.rag-pair .kpis{border-top:1px solid var(--line);margin-top:8px}
+.rag-pair .kpis.cols-4{grid-template-columns:repeat(2,1fr)}
+.rag-pair .kpi{padding:8px 10px}
 .fld{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .fld:last-child{border-bottom:0}
 .fld label,.fld .k{color:var(--t2)}

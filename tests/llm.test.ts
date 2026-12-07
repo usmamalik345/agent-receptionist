@@ -75,8 +75,11 @@ test('gemini uses the OpenAI-compatible base URL; HTTP errors throw (ladder turn
     return { ok: false, status: 429, json: async () => ({}), text: async () => 'rate limited' }
   }
   const c = loadLlmClient({ LLM_PROVIDER: 'gemini', LLM_API_KEY: 'k' }, fakeFetch as never)
+  assert.equal(c.primaryModel, 'gemini-flash-lite-latest')
   await assert.rejects(c.complete({ messages: [{ role: 'user', content: 'x' }] }), /llm_http_429/)
   assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions')
+  const pinned = loadLlmClient({ LLM_PROVIDER: 'gemini', LLM_API_KEY: 'k', LLM_MODEL: 'gemini-3.5-flash-lite' }, fakeFetch as never)
+  assert.equal(pinned.primaryModel, 'gemini-3.5-flash-lite')
 })
 
 test('openai-compatible (local Ollama) works without a key', () => {

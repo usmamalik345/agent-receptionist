@@ -44,6 +44,8 @@ export interface RagAnswer {
   chunks: number
   /** True when a model answer contained a number that is not in the cited notes, and the extractive wording was kept. */
   numberGuard: boolean
+  /** Set when the generator was called and threw. Null when it was not called, or when it returned. */
+  providerError: string | null
 }
 
 export interface RagGenerator {
@@ -81,10 +83,18 @@ export async function answerKnowledgeGenerated(index: RagIndex, question: string
   try {
     const res = await generator.complete(promptFor(brandName(index.tenant.name), question, cited))
     const parsed = applyModel(base, res.text)
-    return { ...parsed, mode: generator.provider }
-  } catch {
-    return { ...base, mode: generator.provider, generation: 'extractive' }
+    return { ...parsed, mode: generator.provider, providerError: null }
+  } catch (err) {
+    // A failed call must not be reported as a model answer. The extractive note is what was shown.
+    return { ...base, mode: 'offline', generation: 'extractive', providerError: providerErrorText(err) }
   }
+}
+
+/** One short line, with any bearer token removed. Safe to store in an eval report. */
+export function providerErrorText(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err)
+  const clean = raw.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').replace(/\s+/g, ' ').trim()
+  return (clean || 'provider_error').slice(0, 160)
 }
 
 function finish(index: RagIndex, question: string, mode: RagMode | null): RagAnswer {
@@ -125,6 +135,7 @@ function finish(index: RagIndex, question: string, mode: RagMode | null): RagAns
     documents: index.docs.length,
     chunks: index.chunks.length,
     numberGuard: false,
+    providerError: null,
   }
 }
 

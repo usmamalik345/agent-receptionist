@@ -10,8 +10,8 @@ import { cosine, embedText } from '../src/lib/rag/embed.ts'
 import { RAG } from '../src/lib/rag/params.ts'
 import { buildRagIndex } from '../src/lib/rag/retrieve.ts'
 import { parseQuestions, scoreQuestions } from '../src/lib/rag/score.ts'
-import { caseMiss, ragCopyStrings, ragReport, ragView } from '../src/console/ragFacts.ts'
-import { selectRagMode } from '../scripts/rag-eval.mts'
+import { caseMiss, geminiRagReport, modelGeneratedCount, ragCopyStrings, ragReport, ragView } from '../src/console/ragFacts.ts'
+import { labelProviderRun, selectRagMode } from '../scripts/rag-eval.mts'
 
 const { tenants } = loadTenants()
 const erth = tenants.get('erth-abu-dhabi')!
@@ -183,9 +183,81 @@ test('the committed report matches a fresh offline score and the Testing page qu
   assert.equal(view.hitValue, `${ragReport.hit_at_k.hits}/${ragReport.hit_at_k.n}`)
   assert.equal(view.citeValue, `${ragReport.citation_correct.correct}/${ragReport.citation_correct.n}`)
   assert.equal(view.refusalValue, `${ragReport.refusal_accuracy.correct}/${ragReport.refusal_accuracy.n}`)
-  assert.equal(view.title, 'Offline RAG eval')
+  assert.equal(view.title, 'Offline extractive')
+  assert.equal(view.generatedLine, 'No model was called. Answers are the cited notes.')
   for (const s of ragCopyStrings(view)) {
     assert.equal(typeof s, 'string')
+    assert.doesNotMatch(s, /[—–]/, s)
+    assert.doesNotMatch(s, / - /, s)
+  }
+})
+
+test('a provider failure is recorded and is not labelled as a model answer', async () => {
+  const index = buildRagIndex(erth)
+  const generator: RagGenerator = {
+    provider: 'gemini',
+    model: 'gemini-2.5-flash-lite',
+    async complete() {
+      throw new Error('llm_http_404: gemini-2.5-flash-lite is no longer available to new users')
+    },
+  }
+  const out = await answerKnowledgeGenerated(index, 'Is there parking at the hotel?', generator)
+  assert.equal(out.mode, 'offline')
+  assert.equal(out.generation, 'extractive')
+  assert.match(out.providerError ?? '', /404/)
+  assert.match(out.text, /parking/i)
+  const labelled = labelProviderRun({
+    intendedMode: 'gemini',
+    callsProvider: true,
+    model: 'gemini-2.5-flash-lite',
+    note: 'GEMINI_API_KEY is set',
+    generatedCount: 0,
+    providerErrors: 32,
+    samples: [out.providerError ?? ''],
+  })
+  assert.equal(labelled.mode, 'offline')
+  assert.equal(labelled.calls_provider, false)
+  assert.equal(labelled.exitCode, 1)
+  assert.match(labelled.note, /offline\/fallback/)
+  assert.equal(labelled.generated_count, 0)
+  assert.equal(labelled.provider_errors, 32)
+  const partial = labelProviderRun({
+    intendedMode: 'gemini',
+    callsProvider: true,
+    model: 'gemini-flash-lite-latest',
+    note: 'GEMINI_API_KEY is set',
+    generatedCount: 30,
+    providerErrors: 2,
+    samples: ['llm_http_429'],
+  })
+  assert.equal(partial.mode, 'gemini')
+  assert.equal(partial.exitCode, 0)
+  assert.equal(partial.generated_count, 30)
+  assert.equal(partial.provider_errors, 2)
+})
+
+test('the committed Gemini report is the real free-tier run and the Testing page quotes it', () => {
+  assert.equal(geminiRagReport.mode, 'gemini')
+  assert.equal(geminiRagReport.calls_provider, true)
+  assert.equal(geminiRagReport.model, 'gemini-3.5-flash-lite')
+  assert.equal(geminiRagReport.measured_at, '2026-12-07T11:24:05.582Z')
+  assert.equal(geminiRagReport.hit_at_k.hits, 32)
+  assert.equal(geminiRagReport.hit_at_k.n, 32)
+  assert.equal(geminiRagReport.mrr.value, 1)
+  assert.equal(geminiRagReport.citation_correct.correct, 32)
+  assert.equal(geminiRagReport.refusal_accuracy.correct, 10)
+  assert.equal(geminiRagReport.refusal_accuracy.n, 10)
+  const counted = modelGeneratedCount(geminiRagReport)
+  assert.equal(counted.generated, 32)
+  assert.equal(counted.answerable, 32)
+  const view = ragView(geminiRagReport, 'evals/reports/rag-gemini-latest.json')
+  assert.equal(view.title, 'Real LLM (Gemini free tier)')
+  assert.equal(view.modelLine, 'Model gemini-3.5-flash-lite')
+  assert.equal(view.generatedLine, '32/32 answers model-generated')
+  assert.match(view.measuredLine, /7 Dec 2026, 11:24 UTC/)
+  assert.equal(view.hitValue, '32/32')
+  assert.equal(view.sourceFile, 'evals/reports/rag-gemini-latest.json')
+  for (const s of ragCopyStrings(view)) {
     assert.doesNotMatch(s, /[—–]/, s)
     assert.doesNotMatch(s, / - /, s)
   }

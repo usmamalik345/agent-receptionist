@@ -53,7 +53,7 @@ flowchart LR
 - **Chunking.** Each note is a document. Text longer than 280 characters is split on sentence boundaries with a 48 character overlap (`src/lib/rag/chunk.ts`). The notes in the current tenant files are shorter than that window, so each one is a single chunk. A unit test covers a longer string.
 - **Hybrid retrieval.** BM25 (k1 1.2, b 0.75) plus cosine over a 256-dimensional feature-hashing vector (signed hashes of stemmed tokens and character trigrams, L2 normalised). The fused score is `0.62 * bm25/(bm25+1.5) + 0.38 * max(cosine, 0)`. This runs in the browser. It does not call an embedding API.
 - **Relevance gate.** A chunk is quoted only when the question's in-corpus term coverage is at least 0.5, the share of the question that names something in no note is at most 0.45, and the lexical score clears its floor (BM25 at least 1, or cosine at least 0.42 with some lexical overlap). Otherwise the receptionist refuses and does not guess. Extra citations must sit close to the top score and must contain every question term the top chunk used, so a neighbouring site is not cited for a question that named one site.
-- **Generation.** With no key, the answer is the cited note, word for word (`mode: offline`). If `GEMINI_API_KEY` or `GROQ_API_KEY` is set, `npm run eval:rag` may phrase a grounded answer with that free tier. The script does not read a `.env` file. The browser desk never sees a key. A model answer that introduces a number absent from the cited notes is discarded and the extractive wording is kept. The model is not called when the gate refuses.
+- **Generation.** With no key, the answer is the cited note, word for word (`mode: offline`). If `GEMINI_API_KEY` or `GROQ_API_KEY` is set, `npm run eval:rag` may phrase a grounded answer with that free tier. The default Gemini model is `gemini-flash-lite-latest` (`LLM_MODEL` overrides it). The script does not read a `.env` file. The browser desk never sees a key. A model answer that introduces a number absent from the cited notes is discarded and the extractive wording is kept. The model is not called when the gate refuses. If every provider call fails, the report is labelled `offline/fallback` and the command exits non-zero, so a dead model is not reported as a Gemini run.
 - **Where it sits.** Voice and test-call turns still go through the orchestrator (`search_knowledge` BM25, hours and price tools, the booking agent). The knowledge desk is the visitor-facing retrieval path on the business page. The Testing page (`/app/:tenant/engineering`) shows the committed RAG report next to the latency harness report.
 
 Knowledge desk code: `src/lib/rag/` (corpus, chunking, hashing vectors, hybrid index, answers, scoring), `evals/rag/questions.jsonl`, `scripts/rag-eval.mts`, `src/console/KnowledgeView.tsx`, `src/console/RagReportPanel.tsx`.
@@ -195,7 +195,9 @@ Data-derived settings: `MAX_TOKENS_PER_CALL=2500` and `TOKEN_RESERVE_PER_ANSWER=
 | Citation correctness | 32/32 |
 | Refusal accuracy | 10/10 unanswerable |
 
-Hit@5 and MRR use the ranked chunks before the relevance gate. Citation correctness and refusal use the answer that was shown. These questions were written for the tenant files in this repo. A perfect score here is not an accuracy score on real callers. Per business: Erth Abu Dhabi 12/12 cited and 3/3 refused, MM Dental Care 8/8 and 3/3, BrightSmile Dental 6/6 and 2/2, Thames Court Hotel 6/6 and 2/2. The Testing page in the console reads this file.
+Hit@5 and MRR use the ranked chunks before the relevance gate. Citation correctness and refusal use the answer that was shown. These questions were written for the tenant files in this repo. A perfect score here is not an accuracy score on real callers. Per business: Erth Abu Dhabi 12/12 cited and 3/3 refused, MM Dental Care 8/8 and 3/3, BrightSmile Dental 6/6 and 2/2, Thames Court Hotel 6/6 and 2/2.
+
+A separate Gemini free-tier run is in [`evals/reports/rag-gemini-latest.json`](evals/reports/rag-gemini-latest.json). It was measured at `2026-12-07T11:24:05.582Z` on Linux 6.12.113+ x64, Node v24.22.1, model `gemini-3.5-flash-lite`. Retrieval matches the offline table: hit@5 32/32, MRR 1, citations 32/32, refusals 10/10. All 32 answerable answers were model-generated. The Testing page shows both files, labelled offline extractive and real LLM (Gemini free tier).
 
 ```bash
 npm run eval:rag
@@ -207,7 +209,7 @@ npm run eval:rag
 ## Limitations
 
 - **270/270 is not accuracy.** It is a regression gate on self-written cases against the mock responder, as described above. The same is true of the 297/297 mock harness result in this commit.
-- **32/32 on the RAG file is not accuracy either.** Those questions were written for the tenant notes in this repo. The run in this commit is offline and extractive. It does not measure a live model or a real caller.
+- **32/32 on the RAG file is not accuracy either.** Those questions were written for the tenant notes in this repo. The offline run is extractive. The Gemini file is a real free-tier generation pass on the same questions. Neither measures a real caller.
 - **The default model is a mock.** It copies the first knowledge passage. It will not show how a real model drifts, invents, or refuses.
 - **The committed latency numbers are not a live model and not a phone call.** They are in-process text turns on one machine. Speech, network, and provider time were not in that run. The real-LLM column is empty until someone measures it with their own free key.
 - **CI builds the image. It does not deploy it, scan it, or call a model.** A vulnerability scan is not part of `.github/workflows/docker.yml`.
@@ -532,7 +534,7 @@ transcript -> triage agent (intent + risk, rules) -> router (rule | tool | retri
 |---|---|---|---|
 | `mock` (default) | none | `mock-primary` / `mock-small` | Deterministic and extractive: answers with the first passage and cites it. $0. |
 | `groq` | free key from console.groq.com | `openai/gpt-oss-20b` | OpenAI-compatible endpoint. The free tier has rate limits. |
-| `gemini` | free key from aistudio.google.com | `gemini-2.5-flash-lite` | OpenAI-compatible endpoint. The free tier has rate limits. |
+| `gemini` | free key from aistudio.google.com | `gemini-flash-lite-latest` | OpenAI-compatible endpoint. `gemini-2.5-flash-lite` returns HTTP 404 for new users. `LLM_MODEL` overrides the default (`gemini-3.5-flash-lite` also works). The free tier has rate limits. |
 | `openai-compatible` | optional | `llama3.2:3b` | For example local Ollama: `LLM_BASE_URL=http://localhost:11434/v1`. |
 
 Set `LLM_MODEL`, `LLM_SMALL_MODEL` (fallback tier; Groq default `allam-2-7b`, always a different, smaller model than the primary, run with `LLM_SMALL_CONTEXT_PASSAGES`=1 passage and `LLM_SMALL_MAX_TOKENS`=80), `LLM_BASE_URL` and `LLM_TIMEOUT_MS` as needed. If `groq`/`gemini` has no `LLM_API_KEY`, the client falls back to mock and says so. Keys come from env only and are never committed.

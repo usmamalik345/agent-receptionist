@@ -14,6 +14,10 @@
  *
  *   npm run eval:rag
  *   npm run eval:rag -- --pace-ms=4000
+ *
+ * Output: a run with no provider writes evals/reports/rag-latest.json (the offline baseline).
+ * A Gemini or Groq run writes evals/reports/rag-<mode>-latest.json and does not replace the baseline.
+ * If every provider call fails, the report mode is offline, the note says offline/fallback, and the process exits 1.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { arch, platform as osPlatform, release } from 'node:os'
@@ -26,8 +30,7 @@ import { parseQuestions, RAG_DEFINITIONS, retrievalDescription, scoreQuestions, 
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const QUESTIONS = path.join(ROOT, 'evals', 'rag', 'questions.jsonl')
-const OUT_JSON = path.join(ROOT, 'evals', 'reports', 'rag-latest.json')
-const OUT_MD = path.join(ROOT, 'evals', 'reports', 'rag-latest.md')
+const REPORTS = path.join(ROOT, 'evals', 'reports')
 
 const WHAT_THIS_MEASURES = 'Questions were written for the tenant files in this repo, including questions with no supporting note. Hit@k and MRR check whether the labelled document was ranked. Citation correctness and refusal check the answer that was shown. This is not an accuracy score on real callers.'
 
@@ -116,6 +119,71 @@ function makeGenerator(choice: ReturnType<typeof selectRagMode>, paceMs: number)
   }
 }
 
+export interface ProviderRunLabel {
+  mode: RagMode
+  calls_provider: boolean
+  provider: string | null
+  model: string | null
+  note: string
+  generated_count: number
+  provider_errors: number
+  provider_error_samples: string[]
+  /** 1 when every attempted provider call failed. 0 otherwise. */
+  exitCode: number
+}
+
+/** Decide how a finished run is labelled. All-failed provider runs are not called gemini or groq. */
+export function labelProviderRun(input: {
+  intendedMode: RagMode
+  callsProvider: boolean
+  model: string | null
+  note: string
+  generatedCount: number
+  providerErrors: number
+  samples: string[]
+}): ProviderRunLabel {
+  const allFailed = input.callsProvider && input.providerErrors > 0 && input.generatedCount === 0
+  if (allFailed) {
+    const sample = input.samples[0] ? ` First error: ${input.samples[0]}` : ''
+    return {
+      mode: 'offline',
+      calls_provider: false,
+      provider: null,
+      model: null,
+      note: `offline/fallback (all ${input.providerErrors} ${input.intendedMode} calls failed; answers are extractive).${sample}`,
+      generated_count: 0,
+      provider_errors: input.providerErrors,
+      provider_error_samples: input.samples,
+      exitCode: 1,
+    }
+  }
+  const note = input.providerErrors > 0 ? `${input.note} ${input.providerErrors} provider calls failed and those answers stayed extractive.` : input.note
+  return {
+    mode: input.intendedMode,
+    calls_provider: input.callsProvider,
+    provider: input.callsProvider ? input.intendedMode : null,
+    model: input.model,
+    note,
+    generated_count: input.generatedCount,
+    provider_errors: input.providerErrors,
+    provider_error_samples: input.samples,
+    exitCode: 0,
+  }
+}
+
+function providerStats(cases: ScoredCase[]): { generatedCount: number; providerErrors: number; samples: string[] } {
+  const samples: string[] = []
+  let providerErrors = 0
+  let generatedCount = 0
+  for (const c of cases) {
+    if (c.generation === 'model') generatedCount++
+    if (!c.providerError) continue
+    providerErrors++
+    if (!samples.includes(c.providerError) && samples.length < 3) samples.push(c.providerError)
+  }
+  return { generatedCount, providerErrors, samples }
+}
+
 function misses(cases: ScoredCase[]): ScoredCase[] {
   return cases.filter((c) => (c.unanswerable ? c.refusalCorrect === false : c.hitAtK === false || c.citationCorrect === false))
 }
@@ -134,7 +202,10 @@ function renderMd(report: Report): string {
     '| Metric | Result |',
     '|---|---|',
     `| Mode | ${report.mode} |`,
+    `| Model | ${report.model ?? 'none'} |`,
     `| Generation | ${report.generation} |`,
+    `| Model-generated answers | ${report.generated_count} |`,
+    `| Provider errors | ${report.provider_errors} |`,
     `| Questions | ${report.questions} (${report.answerable} answerable, ${report.unanswerable} unanswerable) |`,
     `| Hit@${h.k} | ${h.hits}/${h.n} |`,
     `| MRR | ${report.mrr.value} (n=${report.mrr.n}) |`,
@@ -159,6 +230,10 @@ function renderMd(report: Report): string {
     lines.push(`- **${c.id}** (${c.business}): ${why}`)
     lines.push(`  - ${c.question}`)
   }
+  if (report.provider_error_samples.length) {
+    lines.push('', '## Provider errors', '')
+    for (const sample of report.provider_error_samples) lines.push(`- ${sample}`)
+  }
   lines.push('')
   return lines.join('\n')
 }
@@ -171,6 +246,9 @@ interface Report extends RagScore {
   provider: string | null
   model: string | null
   note: string
+  generated_count: number
+  provider_errors: number
+  provider_error_samples: string[]
   node: string
   os: string
   questions_file: string
@@ -204,14 +282,27 @@ async function main(): Promise<void> {
   const questions = parseQuestions(readFileSync(QUESTIONS, 'utf8'), new Set(tenants.keys()))
   const t0 = Date.now()
   const score = await scoreQuestions(tenants, questions, generator, RAG.k)
-  const report: Report = {
-    measured_at: new Date().toISOString(),
-    mode,
-    generation: generationOf(score.cases),
-    calls_provider: callsProvider,
-    provider: callsProvider ? mode : null,
+  const stats = providerStats(score.cases)
+  const labelled = labelProviderRun({
+    intendedMode: mode,
+    callsProvider,
     model: generator?.model ?? null,
     note: choice.note,
+    generatedCount: stats.generatedCount,
+    providerErrors: stats.providerErrors,
+    samples: stats.samples,
+  })
+  const report: Report = {
+    measured_at: new Date().toISOString(),
+    mode: labelled.mode,
+    generation: generationOf(score.cases),
+    calls_provider: labelled.calls_provider,
+    provider: labelled.provider,
+    model: labelled.model,
+    note: labelled.note,
+    generated_count: labelled.generated_count,
+    provider_errors: labelled.provider_errors,
+    provider_error_samples: labelled.provider_error_samples,
     what_this_measures: WHAT_THIS_MEASURES,
     node: process.version,
     os: `${osPlatform()} ${release()} ${arch()}`,
@@ -221,12 +312,20 @@ async function main(): Promise<void> {
     retrieval: retrievalDescription(),
     ...score,
   }
-  mkdirSync(path.dirname(OUT_JSON), { recursive: true })
-  writeFileSync(OUT_JSON, `${JSON.stringify(report, null, 2)}\n`)
-  writeFileSync(OUT_MD, renderMd(report))
+  // A provider run must not replace the committed offline baseline.
+  const stem = choice.callsProvider ? `rag-${choice.mode}-latest` : 'rag-latest'
+  const outJson = path.join(REPORTS, `${stem}.json`)
+  const outMd = path.join(REPORTS, `${stem}.md`)
+  mkdirSync(REPORTS, { recursive: true })
+  writeFileSync(outJson, `${JSON.stringify(report, null, 2)}\n`)
+  writeFileSync(outMd, renderMd(report))
   const h = report.hit_at_k
-  console.log(`RAG ${report.mode}: hit@${h.k} ${h.hits}/${h.n}  MRR ${report.mrr.value}  citation ${report.citation_correct.correct}/${report.citation_correct.n}  refusal ${report.refusal_accuracy.correct}/${report.refusal_accuracy.n}`)
-  console.log(`wrote ${path.relative(ROOT, OUT_JSON)}`)
+  console.log(`RAG ${report.mode}: hit@${h.k} ${h.hits}/${h.n}  MRR ${report.mrr.value}  citation ${report.citation_correct.correct}/${report.citation_correct.n}  refusal ${report.refusal_accuracy.correct}/${report.refusal_accuracy.n}  generated ${report.generated_count}  provider_errors ${report.provider_errors}`)
+  console.log(`wrote ${path.relative(ROOT, outJson)}`)
+  if (labelled.exitCode !== 0) {
+    console.error(labelled.note)
+    process.exit(labelled.exitCode)
+  }
   for (const c of misses(score.cases)) {
     const detail = c.unanswerable ? `decision=${c.decision} cited=${c.citedDocIds.join(',')}` : `rank=${c.rank ?? 'none'} cited=${c.citedDocIds.join(',') || 'none'} expected=${c.expectedDocIds.join(',')}`
     console.log(`MISS ${c.id}: ${detail}`)

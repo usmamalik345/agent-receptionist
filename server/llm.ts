@@ -58,7 +58,9 @@ const DEFAULTS: Record<Exclude<LlmProvider, 'mock'>, { baseUrl: string; model: s
   // small = fallback tier. allam-2-7b is the only chat model on the free key smaller than gpt-oss-20b (GET /models, 25 Nov 2026).
   groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b', small: 'allam-2-7b' },
   // https://ai.google.dev/gemini-api/docs/openai
-  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', small: 'gemini-2.5-flash-lite' },
+  // gemini-2.5-flash-lite returns HTTP 404 on this endpoint for new users (Dec 2026: "no longer available to new users").
+  // gemini-flash-lite-latest is the current lite alias. LLM_MODEL overrides it (gemini-3.5-flash-lite also works).
+  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-lite-latest', small: 'gemini-flash-lite-latest' },
   // e.g. Ollama: http://localhost:11434/v1 (free, local)
   'openai-compatible': { baseUrl: 'http://localhost:11434/v1', model: 'llama3.2:3b', small: 'llama3.2:1b' },
 }

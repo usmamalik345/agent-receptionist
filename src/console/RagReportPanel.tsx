@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { caseMiss, ragReport, ragView, type RagReportCase } from './ragFacts.ts'
+import { caseMiss, geminiRagReport, ragReport, ragView, type RagReportCase, type RagViewModel } from './ragFacts.ts'
 import { brand, tenants } from './engine'
 
 type Filter = 'all' | 'misses' | 'unanswerable' | 'answerable'
@@ -15,8 +15,32 @@ function outcome(c: RagReportCase): { cls: string; label: string } {
   return { cls: 'acc', label: 'Cited' }
 }
 
+function RunCard({ model }: { model: RagViewModel }) {
+  const kpis: Array<[string, string, string]> = [
+    [model.hitLabel, model.hitValue, 'answerable questions'],
+    [model.mrrLabel, model.mrrValue, model.mrrNote],
+    [model.citeLabel, model.citeValue, 'expected documents only'],
+    [model.refusalLabel, model.refusalValue, 'unanswerable questions'],
+  ]
+  return (
+    <section className="sec" aria-label={model.title}>
+      <header><div><h3>{model.title}</h3><p className="mono">{model.sourceFile}</p></div></header>
+      <div className="bd">
+        <p className="eng-body">{model.measuredLine}</p>
+        <p className="eng-body">{model.modelLine}. {model.generatedLine}</p>
+        <div className="kpis cols-4" aria-label={`${model.title} metrics`}>
+          {kpis.map(([label, value, note]) => (
+            <div className="kpi" key={label}><b>{value}</b><span>{label}</span><small>{note}</small></div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function RagReportPanel() {
-  const model = ragView(ragReport)
+  const offline = ragView(ragReport, 'evals/reports/rag-latest.json')
+  const gemini = ragView(geminiRagReport, 'evals/reports/rag-gemini-latest.json')
   const [filter, setFilter] = useState<Filter>('all')
   const [biz, setBiz] = useState('all')
   const businesses = useMemo(() => [...new Set(ragReport.cases.map((c) => c.business))], [])
@@ -27,12 +51,6 @@ export function RagReportPanel() {
     if (filter === 'answerable') return !c.unanswerable
     return true
   })
-  const kpis: Array<[string, string, string]> = [
-    [model.hitLabel, model.hitValue, 'answerable questions'],
-    [model.mrrLabel, model.mrrValue, model.mrrNote],
-    [model.citeLabel, model.citeValue, 'expected documents only'],
-    [model.refusalLabel, model.refusalValue, 'unanswerable questions'],
-  ]
   const filters: Array<[Filter, string]> = [
     ['all', 'All'],
     ['answerable', 'Answerable'],
@@ -41,22 +59,22 @@ export function RagReportPanel() {
   ]
   return (
     <section className="rag-block" aria-label="Knowledge retrieval eval">
-      <div className="kpis cols-4" aria-label="RAG metrics">
-        {kpis.map(([label, value, note]) => (
-          <div className="kpi" key={label}><b>{value}</b><span>{label}</span><small>{note}</small></div>
-        ))}
-      </div>
       <div className="page">
-        <section className={`note${ragReport.calls_provider ? ' ok' : ''}`}>
-          <b>{model.title}</b>
-          <p>{model.detail}</p>
+        <div className="grid2 rag-pair">
+          <RunCard model={offline} />
+          <RunCard model={gemini} />
+        </div>
+        <section className="note">
+          <b>{offline.title}</b>
+          <p>{offline.detail}</p>
         </section>
-        <p className="eng-body">{model.measuredLine} Source file {model.sourceFile}.</p>
-        <p className="eng-body">{model.what}</p>
-        <p className="eng-body">{model.questionsLine}</p>
-        <p className="eng-body">{ragReport.definitions.hit_at_k} {ragReport.definitions.refusal_accuracy}</p>
+        <section className="note ok">
+          <b>{gemini.title}</b>
+          <p>{gemini.detail}. {gemini.modelLine}. {gemini.generatedLine}</p>
+        </section>
+        <p className="eng-body">{offline.what}</p>
         <section className="sec">
-          <header><div><h3>Per business</h3><p>Same run, split by tenant file.</p></div></header>
+          <header><div><h3>Per business, offline extractive</h3><p>Split by tenant file.</p></div></header>
           <div className="bd" style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead>
@@ -80,7 +98,7 @@ export function RagReportPanel() {
         </section>
         <section className="sec">
           <header>
-            <div><h3>Questions</h3><p>{rows.length} shown</p></div>
+            <div><h3>Offline extractive questions</h3><p>{rows.length} shown</p></div>
           </header>
           <div className="bd">
             <div className="filters" role="group" aria-label="Filter questions">
