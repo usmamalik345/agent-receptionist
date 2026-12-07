@@ -22,7 +22,8 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } fro
 import { arch, platform as osPlatform, release } from 'node:os'
 import path from 'node:path'
 import { LruCache } from '../server/cache.ts'
-import { createMockClient, loadLlmClient, type LlmClient } from '../server/llm.ts'
+import { loadLatencyConfig } from '../server/latency.ts'
+import { createMockClient, loadLlmClient, type LlmClient, type RemoteLlmClient } from '../server/llm.ts'
 import { Platform, type PlatformTurnResult } from '../server/platform/orchestrator.ts'
 import { loadTenants } from '../server/platform/registry.ts'
 import type { Tenant } from '../server/platform/tenant.ts'
@@ -30,8 +31,8 @@ import type { Tenant } from '../server/platform/tenant.ts'
 const ROOT = path.resolve(import.meta.dirname, '..')
 /** Same frozen clock as scripts/platform-eval.mts so booking dates stay stable. */
 const FROZEN_NOW = () => new Date('2026-11-25T09:00:00Z')
-const OUT_JSON = path.join(ROOT, 'evals', 'reports', 'latency-harness-latest.json')
-const OUT_MD = path.join(ROOT, 'evals', 'reports', 'latency-harness-latest.md')
+/** Default report names. `--out=NAME` writes evals/reports/NAME.json and .md instead, so a real-provider run never overwrites the committed mock report. */
+const DEFAULT_OUT = 'latency-harness-latest'
 const LATENCY_DEFINITION = 'Wall clock of Platform.turn: caller text in, reply text out, in this process. No HTTP server, speech-to-text, text-to-speech, or phone network. When mode is mock, no model API is called and the mock client adds no artificial delay.'
 
 export type HarnessMode = 'mock' | 'groq' | 'gemini' | 'openai-compatible'
@@ -256,6 +257,8 @@ interface RunStats {
   turns: number
   turns_passed: number
   model_turns: number
+  /** Turns where the latency ladder did not use the primary model (filler + smaller model, cache, or handoff). */
+  ladder_fallback_turns: number
   turn_latency_ms: { p50: number | null; p95: number | null; n: number }
   model_turn_latency_ms: { p50: number | null; p95: number | null; n: number }
   llm_ttft_ms: { p50: number | null; p95: number | null; n: number }
@@ -272,6 +275,7 @@ async function runCases(cases: Case[], tenants: Map<string, Tenant>, llm: LlmCli
   let turns = 0
   let turnsPassed = 0
   let modelTurns = 0
+  let fallbackTurns = 0
   for (const c of cases) {
     if (!tenants.has(c.tenant)) {
       results.push({ id: c.id, category: c.category, vertical: c.vertical, ok: false, failures: [`unknown tenant "${c.tenant}"`] })
@@ -303,6 +307,7 @@ async function runCases(cases: Case[], tenants: Map<string, Tenant>, llm: LlmCli
       const f = check(r, turn.expect)
       if (!f.length) turnsPassed++
       else failures.push(`t${i + 1} "${turn.say}": ${f.join('; ')} -> "${r.text.slice(0, 120)}"`)
+      if (r.trace.fallback) fallbackTurns++
       if (r.tokens) {
         modelTurns++
         modelMs.push(ms)
@@ -321,6 +326,7 @@ async function runCases(cases: Case[], tenants: Map<string, Tenant>, llm: LlmCli
       turns,
       turns_passed: turnsPassed,
       model_turns: modelTurns,
+      ladder_fallback_turns: fallbackTurns,
       turn_latency_ms: { p50: percentile(turnMs, 50), p95: percentile(turnMs, 95), n: turnMs.length },
       model_turn_latency_ms: { p50: percentile(modelMs, 50), p95: percentile(modelMs, 95), n: modelMs.length },
       llm_ttft_ms: { p50: percentile(ttft, 50), p95: percentile(ttft, 95), n: ttft.length },
@@ -353,6 +359,7 @@ function section(title: string, file: string, stats: Omit<RunStats, 'file'>): st
     `| Model-turn latency p50 | ${fmt(stats.model_turn_latency_ms.p50)} (n=${stats.model_turn_latency_ms.n}) |`,
     `| Model-turn latency p95 | ${fmt(stats.model_turn_latency_ms.p95)} (n=${stats.model_turn_latency_ms.n}) |`,
     `| Model turns | ${stats.model_turns} |`,
+    `| Turns where the latency ladder fell back from the primary model | ${stats.ladder_fallback_turns} |`,
     `| LLM time-to-first-token p50 / p95 | ${fmt(stats.llm_ttft_ms.p50)} / ${fmt(stats.llm_ttft_ms.p95)} (n=${stats.llm_ttft_ms.n}) |`,
     '',
   ]
@@ -416,6 +423,12 @@ async function main(): Promise<void> {
     contribRuns.push({ file, stats: run.stats })
   }
   const measuredAt = new Date().toISOString()
+  const outName = argValue('out') ?? DEFAULT_OUT
+  if (!/^[A-Za-z0-9._-]+$/.test(outName)) throw new Error('--out must be a plain file name')
+  const OUT_JSON = path.join(ROOT, 'evals', 'reports', `${outName}.json`)
+  const OUT_MD = path.join(ROOT, 'evals', 'reports', `${outName}.md`)
+  const ps = (llm as Partial<RemoteLlmClient>).stats?.() ?? null
+  const ladder = loadLatencyConfig()
   const platformStats: RunStats = { file: path.relative(ROOT, mainFile), ...platformRun.stats }
   const contrib = contribRuns.map((r) => ({ file: path.relative(ROOT, r.file), ...r.stats }))
   const report = {
@@ -434,6 +447,8 @@ async function main(): Promise<void> {
     latency_definition: LATENCY_DEFINITION,
     percentile: 'nearest rank, index = ceil(p/100*n)-1, same as scripts/platform-eval.mts; milliseconds rounded to 2 decimal places',
     what_a_pass_means: 'Every scripted expectation on that case matched. This is a regression check against cases in the repo, not an accuracy score on real callers.',
+    provider_stats: ps ? { requests: ps.requests, errors: ps.errors, http429: ps.http429, prompt_tokens: ps.promptTokens, completion_tokens: ps.completionTokens } : null,
+    ladder_config: { first_audio_budget_ms: ladder.budgetMs, headroom_ms: ladder.headroomMs, fallback_timeout_ms: ladder.fallbackTimeoutMs },
     platform: platformStats,
     contrib,
   }
@@ -455,6 +470,8 @@ async function main(): Promise<void> {
     `| OS | ${report.os} |`,
     `| Pace between model turns | ${paceMs} ms |`,
     `| Run elapsed (includes pace) | ${report.run_elapsed_ms} ms |`,
+    `| Provider requests / errors / HTTP 429 | ${ps ? `${ps.requests} / ${ps.errors} / ${ps.http429}` : 'n/a (mock)'} |`,
+    `| Latency ladder first audio budget / fallback timeout | ${ladder.budgetMs} ms / ${ladder.fallbackTimeoutMs} ms |`,
     '',
     LATENCY_DEFINITION,
     '',

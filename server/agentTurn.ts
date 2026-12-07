@@ -2,7 +2,7 @@
  * Server-side turn pipeline:
  *   triage agent (intent + risk) -> router (rule | tool | retrieval | human, decision log)
  *   -> rule/tool: deterministic engine (+ side-effect tools under an armed deadline)
- *   -> retrieval: retrieval agent (BM25 over the business's own config, citations)
+ *   -> retrieval: retrieval agent (hybrid RAG from src/lib/rag over the business's own config: gate, citations)
  *                 -> response agent (pluggable LLM, mock by default) behind the latency ladder
  *   -> guard (grounded prices/times, no PII leak, length cap) -> first audio.
  * One trace per turn, router decisions logged. Used by POST /api/agent/turn, the eval
@@ -17,7 +17,7 @@ import { emptyBooking, type BookingFields, type ConversationStep, type Language 
 import { guardReply, SAFE_LINE, type GuardResult } from './agents/guard.ts'
 import { answerHoursQuestion } from './agents/hoursTool.ts'
 import { runResponseAgent } from './agents/response.ts'
-import { buildPassages, retrieve, type RetrievalResult } from './agents/retrieval.ts'
+import { buildPassages, retrieve, retrievalTrace, type RetrievalResult } from './agents/retrieval.ts'
 import { assessRisk } from './agents/triage.ts'
 import { createResponseCache, type ResponseCache } from './cache.ts'
 import { CallLedger, loadPriceTable, turnCostUsd, type PriceTable } from './cost.ts'
@@ -306,7 +306,7 @@ export class AgentRuntime {
       engineReplyNow.intent === 'faq'
     if (useAgents) {
       retrieval = await tb.span('retrieval', () => retrieve(biz, text, { k: 3 }))
-      tb.set({ retrieval: { ids: retrieval.passages.map((p) => p.id), scores: retrieval.passages.map((p) => p.score), grounded: retrieval.grounded, ms: retrieval.ms } })
+      tb.set({ retrieval: retrievalTrace(retrieval) })
     }
     let lastCitations: string[] = []
     let lastEstimated = false

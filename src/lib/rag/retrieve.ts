@@ -36,15 +36,22 @@ interface Posting {
   vector: Float64Array
 }
 
-export interface RagIndex {
-  tenant: Tenant
+/** Hybrid index over any list of notes. The voice path also indexes the older business configs with it. */
+export interface DocIndex {
   docs: RagDoc[]
   chunks: RagChunk[]
   search(question: string): ScoredChunk[]
 }
 
+export interface RagIndex extends DocIndex {
+  tenant: Tenant
+}
+
 export function buildRagIndex(tenant: Tenant): RagIndex {
-  const docs = buildDocuments(tenant)
+  return { tenant, ...buildDocIndex(buildDocuments(tenant)) }
+}
+
+export function buildDocIndex(docs: RagDoc[]): DocIndex {
   const chunks = chunkDocuments(docs)
   const postings: Posting[] = chunks.map((c) => {
     const toks = tokenize(c.indexText)
@@ -58,7 +65,6 @@ export function buildRagIndex(tenant: Tenant): RagIndex {
   const N = postings.length
 
   return {
-    tenant,
     docs,
     chunks,
     search(question: string): ScoredChunk[] {
@@ -105,7 +111,7 @@ export function chunkDocuments(docs: RagDoc[], target = RAG.chunkTarget, overlap
         title: doc.title,
         source: doc.source,
         text,
-        indexText: `${doc.title}. ${text} ${doc.terms}`.replace(/\s+/g, ' ').trim(),
+        indexText: `${doc.title ? `${doc.title}. ` : ''}${text} ${doc.terms}`.replace(/\s+/g, ' ').trim(),
       })
     })
   }

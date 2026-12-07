@@ -1,16 +1,19 @@
 {
-  "measured_at": "2026-12-07T11:13:01.651Z",
+  "measured_at": "2026-12-07T12:32:27.948Z",
   "mode": "offline",
   "generation": "extractive",
   "calls_provider": false,
   "provider": null,
   "model": null,
   "note": "offline extractive answers (no API key in the environment)",
+  "generated_count": 0,
+  "provider_errors": 0,
+  "provider_error_samples": [],
   "what_this_measures": "Questions were written for the tenant files in this repo, including questions with no supporting note. Hit@k and MRR check whether the labelled document was ranked. Citation correctness and refusal check the answer that was shown. This is not an accuracy score on real callers.",
-  "node": "v22.23.5",
-  "os": "linux 6.12.115+ x64",
+  "node": "v24.22.1",
+  "os": "linux 6.12.113+ x64",
   "questions_file": "evals/rag/questions.jsonl",
-  "run_elapsed_ms": 23,
+  "run_elapsed_ms": 20,
   "definitions": {
     "hit_at_k": "Share of answerable questions whose expected document appears in the top k chunks by fused score, before the relevance gate.",
     "mrr": "Mean reciprocal rank of the first expected document over answerable questions. A question with no expected document in the ranking contributes 0.",
@@ -181,6 +184,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:0#0",
@@ -188,9 +192,9 @@
           "title": "Is there parking?",
           "source": "faq",
           "text": "Free private on-site parking, no reservation needed. EV charging and accessible parking are available.",
-          "bm25": 5.2857,
+          "bm25": 5.2931,
           "cosine": 0.7851,
-          "fused": 0.7813,
+          "fused": 0.7814,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -268,6 +272,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:1#0",
@@ -275,9 +280,9 @@
           "title": "Do you have wifi?",
           "source": "faq",
           "text": "Yes, complimentary high-speed Wi-Fi in rooms and public areas.",
-          "bm25": 5.3248,
+          "bm25": 5.3311,
           "cosine": 0.7809,
-          "fused": 0.7805,
+          "fused": 0.7806,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -355,6 +360,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:2#0",
@@ -362,9 +368,9 @@
           "title": "Do you allow pets?",
           "source": "faq",
           "text": "Pets are not permitted. For service animals, please confirm with reservations in advance.",
-          "bm25": 5.1952,
+          "bm25": 5.2026,
           "cosine": 0.694,
-          "fused": 0.7448,
+          "fused": 0.745,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -443,6 +449,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "location:erth-abu-dhabi#0",
@@ -450,9 +457,9 @@
           "title": "Erth Abu Dhabi address",
           "source": "location",
           "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
-          "bm25": 9.9406,
-          "cosine": 0.5211,
-          "fused": 0.7367,
+          "bm25": 9.6634,
+          "cosine": 0.5038,
+          "fused": 0.7281,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -463,9 +470,9 @@
           "title": "Where are you located?",
           "source": "faq",
           "text": "Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. About 15 minutes from downtown and about 15 minutes' drive from Zayed International Airport, near Sheikh Zayed Grand Mosque.",
-          "bm25": 5.9188,
+          "bm25": 5.9492,
           "cosine": 0.2117,
-          "fused": 0.5751,
+          "fused": 0.5756,
           "coverage": 0.7448,
           "passes": true,
           "used": false
@@ -476,9 +483,9 @@
           "title": "Erth Abu Dhabi opening hours",
           "source": "hours",
           "text": "Erth Abu Dhabi opening hours: Monday 8am–10pm, Tuesday 8am–10pm, Wednesday 8am–10pm, Thursday 8am–10pm, Friday 8am–10pm, Saturday 8am–10pm, Sunday 8am–10pm.",
-          "bm25": 6.2382,
-          "cosine": 0.1725,
-          "fused": 0.5654,
+          "bm25": 6.0294,
+          "cosine": 0.1635,
+          "fused": 0.5586,
           "coverage": 0.7028,
           "passes": true,
           "used": false
@@ -489,9 +496,9 @@
           "title": "Do you have a spa?",
           "source": "faq",
           "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
-          "bm25": 3.9123,
+          "bm25": 3.9287,
           "cosine": 0.0803,
-          "fused": 0.4787,
+          "fused": 0.4792,
           "coverage": 0.4476,
           "passes": false,
           "used": false
@@ -502,9 +509,9 @@
           "title": "Erth Suite",
           "source": "service",
           "text": "Erth Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 2.9049,
+          "bm25": 2.9137,
           "cosine": 0.1662,
-          "fused": 0.472,
+          "fused": 0.4725,
           "coverage": 0.2552,
           "passes": false,
           "used": false
@@ -530,6 +537,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:4#0",
@@ -537,9 +545,9 @@
           "title": "What restaurants do you have?",
           "source": "faq",
           "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
-          "bm25": 4.1731,
+          "bm25": 4.1868,
           "cosine": 0.464,
-          "fused": 0.6324,
+          "fused": 0.6328,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -617,6 +625,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:6#0",
@@ -624,9 +633,9 @@
           "title": "Do you have a spa?",
           "source": "faq",
           "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
-          "bm25": 5.0717,
+          "bm25": 5.0802,
           "cosine": 0.5882,
-          "fused": 0.702,
+          "fused": 0.7022,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -645,19 +654,6 @@
           "used": false
         },
         {
-          "id": "location:erth-abu-dhabi#0",
-          "docId": "location:erth-abu-dhabi",
-          "title": "Erth Abu Dhabi address",
-          "source": "location",
-          "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
-          "bm25": 0,
-          "cosine": 0.1351,
-          "fused": 0.0513,
-          "coverage": 0,
-          "passes": false,
-          "used": false
-        },
-        {
           "id": "service:minhaf-executive-suite#0",
           "docId": "service:minhaf-executive-suite",
           "title": "Minhaf Executive Suite",
@@ -666,6 +662,19 @@
           "bm25": 0,
           "cosine": 0.1335,
           "fused": 0.0507,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:erth-abu-dhabi#0",
+          "docId": "location:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi address",
+          "source": "location",
+          "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
+          "bm25": 0,
+          "cosine": 0.1326,
+          "fused": 0.0504,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -704,6 +713,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:7#0",
@@ -711,9 +721,9 @@
           "title": "Is there a beach or pool?",
           "source": "faq",
           "text": "There is a 350 metre private beach at Al Waryah and two outdoor pools, plus an indoor Olympic pool at Etizan.",
-          "bm25": 6.9549,
+          "bm25": 6.9695,
           "cosine": 0.7656,
-          "fused": 0.8009,
+          "fused": 0.8011,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -724,9 +734,9 @@
           "title": "One-Bedroom Beach Villa",
           "source": "service",
           "text": "One-Bedroom Beach Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 3.2181,
+          "bm25": 3.2292,
           "cosine": 0.2719,
-          "fused": 0.5262,
+          "fused": 0.5267,
           "coverage": 0.5705,
           "passes": true,
           "used": false
@@ -737,9 +747,9 @@
           "title": "One-Bedroom Pool Villa",
           "source": "service",
           "text": "One-Bedroom Pool Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 2.4232,
+          "bm25": 2.4315,
           "cosine": 0.2485,
-          "fused": 0.4774,
+          "fused": 0.4779,
           "coverage": 0.4295,
           "passes": false,
           "used": false
@@ -750,9 +760,9 @@
           "title": "Is there a gym?",
           "source": "faq",
           "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
-          "bm25": 1.8132,
+          "bm25": 1.8218,
           "cosine": 0.1771,
-          "fused": 0.4066,
+          "fused": 0.4073,
           "coverage": 0.4295,
           "passes": false,
           "used": false
@@ -763,9 +773,9 @@
           "title": "What restaurants do you have?",
           "source": "faq",
           "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
-          "bm25": 1.533,
+          "bm25": 1.542,
           "cosine": 0.1662,
-          "fused": 0.3765,
+          "fused": 0.3774,
           "coverage": 0.4295,
           "passes": false,
           "used": false
@@ -791,6 +801,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:check-in#0",
@@ -798,9 +809,9 @@
           "title": "Check-in and check-out",
           "source": "policy",
           "text": "Check-in is from 3pm and check-out is by 12pm.",
-          "bm25": 6.6397,
+          "bm25": 6.6547,
           "cosine": 0.6914,
-          "fused": 0.7685,
+          "fused": 0.7687,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -811,9 +822,9 @@
           "title": "Is a deposit needed at check-in?",
           "source": "faq",
           "text": "A refundable damage deposit may apply at check-in; please confirm the amount with reservations. Photo ID and a credit card are typically required.",
-          "bm25": 3.7271,
+          "bm25": 3.7366,
           "cosine": 0.3047,
-          "fused": 0.5579,
+          "fused": 0.5582,
           "coverage": 0.538,
           "passes": true,
           "used": false
@@ -824,9 +835,9 @@
           "title": "Can you arrange an airport transfer?",
           "source": "faq",
           "text": "Airport pick-up and drop-off can be arranged, usually with a surcharge. Share your flight number and arrival time and the desk will arrange it.",
-          "bm25": 2.0304,
+          "bm25": 2.0403,
           "cosine": 0.2208,
-          "fused": 0.4405,
+          "fused": 0.4412,
           "coverage": 0.462,
           "passes": false,
           "used": false
@@ -837,9 +848,9 @@
           "title": "Erth Abu Dhabi opening hours",
           "source": "hours",
           "text": "Erth Abu Dhabi opening hours: Monday 8am–10pm, Tuesday 8am–10pm, Wednesday 8am–10pm, Thursday 8am–10pm, Friday 8am–10pm, Saturday 8am–10pm, Sunday 8am–10pm.",
-          "bm25": 2.2652,
-          "cosine": 0.1414,
-          "fused": 0.4267,
+          "bm25": 2.1893,
+          "cosine": 0.134,
+          "fused": 0.4189,
           "coverage": 0.462,
           "passes": false,
           "used": false
@@ -878,6 +889,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:cancellation#0",
@@ -885,9 +897,9 @@
           "title": "Cancellation policy",
           "source": "policy",
           "text": "Cancellation policy: Cancellation terms depend on the rate booked, so reservations will confirm them when they confirm your booking.",
-          "bm25": 9.4862,
+          "bm25": 9.5073,
           "cosine": 0.8071,
-          "fused": 0.842,
+          "fused": 0.8422,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -965,6 +977,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "service:erth-suite#0",
@@ -972,9 +985,9 @@
           "title": "Erth Suite",
           "source": "service",
           "text": "Erth Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 4.5886,
+          "bm25": 4.6013,
           "cosine": 0.6526,
-          "fused": 0.7152,
+          "fused": 0.7156,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -985,9 +998,9 @@
           "title": "Minhaf Executive Suite",
           "source": "service",
           "text": "Minhaf Executive Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 1.6516,
+          "bm25": 1.6557,
           "cosine": 0.4819,
-          "fused": 0.508,
+          "fused": 0.5084,
           "coverage": 0.3383,
           "passes": false,
           "used": false
@@ -998,9 +1011,9 @@
           "title": "Al Hidra Suite",
           "source": "service",
           "text": "Al Hidra Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 1.6516,
+          "bm25": 1.6557,
           "cosine": 0.473,
-          "fused": 0.5047,
+          "fused": 0.505,
           "coverage": 0.3383,
           "passes": false,
           "used": false
@@ -1011,9 +1024,9 @@
           "title": "Al Muradi Family Suite",
           "source": "service",
           "text": "Al Muradi Family Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 1.6208,
+          "bm25": 1.6251,
           "cosine": 0.4747,
-          "fused": 0.5024,
+          "fused": 0.5028,
           "coverage": 0.3383,
           "passes": false,
           "used": false
@@ -1024,9 +1037,9 @@
           "title": "Rabdan Suite",
           "source": "service",
           "text": "Rabdan Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
-          "bm25": 1.6837,
+          "bm25": 1.6875,
           "cosine": 0.4285,
-          "fused": 0.4907,
+          "fused": 0.4911,
           "coverage": 0.3383,
           "passes": false,
           "used": false
@@ -1052,6 +1065,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "hours:erth-abu-dhabi#0",
@@ -1059,9 +1073,9 @@
           "title": "Erth Abu Dhabi opening hours",
           "source": "hours",
           "text": "Erth Abu Dhabi opening hours: Monday 8am–10pm, Tuesday 8am–10pm, Wednesday 8am–10pm, Thursday 8am–10pm, Friday 8am–10pm, Saturday 8am–10pm, Sunday 8am–10pm.",
-          "bm25": 5.8884,
-          "cosine": 0.3571,
-          "fused": 0.6298,
+          "bm25": 5.7454,
+          "cosine": 0.3246,
+          "fused": 0.615,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1072,9 +1086,9 @@
           "title": "Do you have a spa?",
           "source": "faq",
           "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
-          "bm25": 2.5979,
+          "bm25": 2.6087,
           "cosine": 0.0865,
-          "fused": 0.4259,
+          "fused": 0.4265,
           "coverage": 0.5705,
           "passes": true,
           "used": false
@@ -1085,9 +1099,9 @@
           "title": "Do you have a kids club?",
           "source": "faq",
           "text": "Yes, there is a Kids Club with activities and play; please confirm ages and hours with the desk.",
-          "bm25": 1.9955,
+          "bm25": 2.0035,
           "cosine": 0.1372,
-          "fused": 0.4061,
+          "fused": 0.4067,
           "coverage": 0.4295,
           "passes": false,
           "used": false
@@ -1098,9 +1112,9 @@
           "title": "Check-in and check-out",
           "source": "policy",
           "text": "Check-in is from 3pm and check-out is by 12pm.",
-          "bm25": 1.9183,
+          "bm25": 1.9266,
           "cosine": 0.1018,
-          "fused": 0.3866,
+          "fused": 0.3873,
           "coverage": 0.4295,
           "passes": false,
           "used": false
@@ -1111,9 +1125,9 @@
           "title": "Is there room service?",
           "source": "faq",
           "text": "Yes, 24-hour room service is available for in-house guests.",
-          "bm25": 2.0791,
+          "bm25": 2.0868,
           "cosine": 0.0694,
-          "fused": 0.3865,
+          "fused": 0.3871,
           "coverage": 0.4295,
           "passes": false,
           "used": false
@@ -1139,6 +1153,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:10#0",
@@ -1146,9 +1161,9 @@
           "title": "Can you arrange an airport transfer?",
           "source": "faq",
           "text": "Airport pick-up and drop-off can be arranged, usually with a surcharge. Share your flight number and arrival time and the desk will arrange it.",
-          "bm25": 7.6843,
+          "bm25": 7.7071,
           "cosine": 0.6643,
-          "fused": 0.7712,
+          "fused": 0.7714,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1159,9 +1174,9 @@
           "title": "Where are you located?",
           "source": "faq",
           "text": "Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. About 15 minutes from downtown and about 15 minutes' drive from Zayed International Airport, near Sheikh Zayed Grand Mosque.",
-          "bm25": 2.8994,
+          "bm25": 2.9119,
           "cosine": 0.1033,
-          "fused": 0.4479,
+          "fused": 0.4485,
           "coverage": 0.4515,
           "passes": false,
           "used": false
@@ -1222,6 +1237,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:check-in#0",
@@ -1305,6 +1321,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:1#0",
@@ -1312,9 +1329,9 @@
           "title": "Do you have wifi?",
           "source": "faq",
           "text": "Yes, complimentary high-speed Wi-Fi in rooms and public areas.",
-          "bm25": 5.3248,
+          "bm25": 5.3311,
           "cosine": 0.4101,
-          "fused": 0.6396,
+          "fused": 0.6397,
           "coverage": 1,
           "passes": false,
           "used": false
@@ -1388,6 +1405,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:6#0",
@@ -1435,8 +1453,8 @@
           "source": "location",
           "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
           "bm25": 0,
-          "cosine": 0.0596,
-          "fused": 0.0226,
+          "cosine": 0.0585,
+          "fused": 0.0222,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -1475,6 +1493,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:0#0",
@@ -1482,9 +1501,9 @@
           "title": "Are you taking new patients?",
           "source": "faq",
           "text": "Yes, new patients are always welcome.",
-          "bm25": 8.8282,
-          "cosine": 0.7753,
-          "fused": 0.8246,
+          "bm25": 6.3467,
+          "cosine": 0.8539,
+          "fused": 0.826,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1495,10 +1514,10 @@
           "title": "Do you help nervous patients?",
           "source": "faq",
           "text": "Yes. The team is used to nervous patients and people who haven't seen a dentist in a long time, and will go at your pace.",
-          "bm25": 1.8975,
-          "cosine": 0.2889,
-          "fused": 0.456,
-          "coverage": 0.2368,
+          "bm25": 1.9197,
+          "cosine": 0.3405,
+          "fused": 0.4774,
+          "coverage": 0.383,
           "passes": false,
           "used": false
         },
@@ -1508,10 +1527,10 @@
           "title": "Is the Upperton Road practice open on Saturday?",
           "source": "faq",
           "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
-          "bm25": 1.4789,
-          "cosine": 0.0563,
-          "fused": 0.3292,
-          "coverage": 0.2368,
+          "bm25": 1.5015,
+          "cosine": 0.0994,
+          "fused": 0.3479,
+          "coverage": 0.383,
           "passes": false,
           "used": false
         },
@@ -1522,8 +1541,8 @@
           "source": "faq",
           "text": "Same-day emergency appointments are £50 for the consultation plus £10 for any X-rays, with treatment charged on top.",
           "bm25": 0,
-          "cosine": 0.1494,
-          "fused": 0.0568,
+          "cosine": 0.1879,
+          "fused": 0.0714,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -1535,8 +1554,8 @@
           "source": "faq",
           "text": "Parking details aren't in my notes, so the practice team will confirm the best place to park.",
           "bm25": 0,
-          "cosine": 0.1344,
-          "fused": 0.0511,
+          "cosine": 0.1584,
+          "fused": 0.0602,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -1562,6 +1581,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:1#0",
@@ -1569,9 +1589,9 @@
           "title": "What payment options do you have?",
           "source": "faq",
           "text": "Pay as you go, or membership plans from £13.50 a month.",
-          "bm25": 5.9505,
+          "bm25": 6.0134,
           "cosine": 0.4998,
-          "fused": 0.6851,
+          "fused": 0.6861,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1583,8 +1603,8 @@
           "source": "faq",
           "text": "Yes, new patients are always welcome.",
           "bm25": 0,
-          "cosine": 0.2115,
-          "fused": 0.0804,
+          "cosine": 0.2124,
+          "fused": 0.0807,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -1652,6 +1672,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "price:emergency-appointment#0",
@@ -1659,9 +1680,9 @@
           "title": "Emergency appointment",
           "source": "pricing",
           "text": "Emergency appointment: from £50. Appointment length 30 minutes.",
-          "bm25": 4.1067,
+          "bm25": 4.1344,
           "cosine": 0.8508,
-          "fused": 0.7774,
+          "fused": 0.7783,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1672,9 +1693,9 @@
           "title": "How much is an emergency appointment?",
           "source": "faq",
           "text": "Same-day emergency appointments are £50 for the consultation plus £10 for any X-rays, with treatment charged on top.",
-          "bm25": 3.8832,
+          "bm25": 3.9171,
           "cosine": 0.764,
-          "fused": 0.7375,
+          "fused": 0.7386,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1685,9 +1706,9 @@
           "title": "Emergency advice",
           "source": "emergency",
           "text": "We can offer a same-day emergency appointment. The consultation is £50, plus £10 for any X-rays, and treatment is charged on top. We aim to get you pain free at the appointment. If you have severe swelling affecting breathing or swallowing, call 999 or go to A&E.",
-          "bm25": 3.3797,
+          "bm25": 3.4234,
           "cosine": 0.6628,
-          "fused": 0.6813,
+          "fused": 0.683,
           "coverage": 1,
           "passes": true,
           "used": false
@@ -1698,9 +1719,9 @@
           "title": "Check-up",
           "source": "service",
           "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
-          "bm25": 1.2336,
+          "bm25": 1.2518,
           "cosine": 0.244,
-          "fused": 0.3725,
+          "fused": 0.3748,
           "coverage": 0.4502,
           "passes": false,
           "used": false
@@ -1712,8 +1733,8 @@
           "source": "faq",
           "text": "Yes, new patients are always welcome.",
           "bm25": 0,
-          "cosine": 0.1868,
-          "fused": 0.071,
+          "cosine": 0.1876,
+          "fused": 0.0713,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -1739,6 +1760,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:3#0",
@@ -1746,9 +1768,9 @@
           "title": "Do you help nervous patients?",
           "source": "faq",
           "text": "Yes. The team is used to nervous patients and people who haven't seen a dentist in a long time, and will go at your pace.",
-          "bm25": 7.614,
+          "bm25": 7.7052,
           "cosine": 0.6499,
-          "fused": 0.7649,
+          "fused": 0.7659,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1759,9 +1781,9 @@
           "title": "Are you taking new patients?",
           "source": "faq",
           "text": "Yes, new patients are always welcome.",
-          "bm25": 2.4847,
-          "cosine": 0.4999,
-          "fused": 0.5766,
+          "bm25": 2.5161,
+          "cosine": 0.5021,
+          "fused": 0.5792,
           "coverage": 0.2368,
           "passes": false,
           "used": false
@@ -1772,9 +1794,9 @@
           "title": "Is the Upperton Road practice open on Saturday?",
           "source": "faq",
           "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
-          "bm25": 1.4789,
+          "bm25": 1.5015,
           "cosine": 0.0696,
-          "fused": 0.3343,
+          "fused": 0.3366,
           "coverage": 0.2368,
           "passes": false,
           "used": false
@@ -1827,6 +1849,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:4#0",
@@ -1834,9 +1857,9 @@
           "title": "Is the Upperton Road practice open on Saturday?",
           "source": "faq",
           "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
-          "bm25": 7.6592,
+          "bm25": 7.7255,
           "cosine": 0.8598,
-          "fused": 0.8452,
+          "fused": 0.8459,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1847,9 +1870,9 @@
           "title": "Upperton Road Practice opening hours",
           "source": "hours",
           "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
-          "bm25": 5.6843,
-          "cosine": 0.3753,
-          "fused": 0.6332,
+          "bm25": 5.5784,
+          "cosine": 0.3686,
+          "fused": 0.6287,
           "coverage": 1,
           "passes": true,
           "used": false
@@ -1860,9 +1883,9 @@
           "title": "Upperton Road Practice address",
           "source": "location",
           "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
-          "bm25": 3.634,
-          "cosine": 0.4688,
-          "fused": 0.617,
+          "bm25": 3.5725,
+          "cosine": 0.439,
+          "fused": 0.6035,
           "coverage": 0.4556,
           "passes": false,
           "used": false
@@ -1873,9 +1896,9 @@
           "title": "Uppingham Road Practice opening hours",
           "source": "hours",
           "text": "Uppingham Road Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–7pm, Thursday 9am–7pm, Friday 9am–5pm, Saturday 9am–12pm, Sunday closed.",
-          "bm25": 4.2886,
-          "cosine": 0.3007,
-          "fused": 0.5736,
+          "bm25": 4.201,
+          "cosine": 0.3005,
+          "fused": 0.5711,
           "coverage": 0.7278,
           "passes": true,
           "used": false
@@ -1886,9 +1909,9 @@
           "title": "Uppingham Road Practice address",
           "source": "location",
           "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
-          "bm25": 1.4631,
-          "cosine": 0.2868,
-          "fused": 0.4151,
+          "bm25": 1.4383,
+          "cosine": 0.2528,
+          "fused": 0.3995,
           "coverage": 0.1834,
           "passes": false,
           "used": false
@@ -1914,6 +1937,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "hours:uppingham-road-practice#0",
@@ -1921,9 +1945,9 @@
           "title": "Uppingham Road Practice opening hours",
           "source": "hours",
           "text": "Uppingham Road Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–7pm, Thursday 9am–7pm, Friday 9am–5pm, Saturday 9am–12pm, Sunday closed.",
-          "bm25": 8.288,
-          "cosine": 0.5675,
-          "fused": 0.7406,
+          "bm25": 8.1135,
+          "cosine": 0.5489,
+          "fused": 0.7318,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -1934,9 +1958,9 @@
           "title": "Upperton Road Practice opening hours",
           "source": "hours",
           "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
-          "bm25": 6.4348,
-          "cosine": 0.4267,
-          "fused": 0.6649,
+          "bm25": 6.3156,
+          "cosine": 0.4112,
+          "fused": 0.6573,
           "coverage": 0.8062,
           "passes": true,
           "used": false
@@ -1947,9 +1971,9 @@
           "title": "Uppingham Road Practice address",
           "source": "location",
           "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
-          "bm25": 3.634,
-          "cosine": 0.5202,
-          "fused": 0.6365,
+          "bm25": 3.5725,
+          "cosine": 0.5125,
+          "fused": 0.6314,
           "coverage": 0.3244,
           "passes": false,
           "used": false
@@ -1960,9 +1984,9 @@
           "title": "Is the Upperton Road practice open on Saturday?",
           "source": "faq",
           "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
-          "bm25": 2.9969,
+          "bm25": 3.0311,
           "cosine": 0.3348,
-          "fused": 0.5404,
+          "fused": 0.542,
           "coverage": 0.3244,
           "passes": false,
           "used": false
@@ -1973,9 +1997,9 @@
           "title": "Do you help nervous patients?",
           "source": "faq",
           "text": "Yes. The team is used to nervous patients and people who haven't seen a dentist in a long time, and will go at your pace.",
-          "bm25": 1.8975,
+          "bm25": 1.9197,
           "cosine": 0.1478,
-          "fused": 0.4024,
+          "fused": 0.4042,
           "coverage": 0.1938,
           "passes": false,
           "used": false
@@ -2001,6 +2025,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "location:uppingham-road-practice#0",
@@ -2008,9 +2033,9 @@
           "title": "Uppingham Road Practice address",
           "source": "location",
           "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
-          "bm25": 5.3453,
-          "cosine": 0.6963,
-          "fused": 0.7487,
+          "bm25": 5.2296,
+          "cosine": 0.6854,
+          "fused": 0.7423,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2021,9 +2046,9 @@
           "title": "Upperton Road Practice address",
           "source": "location",
           "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
-          "bm25": 3.1745,
-          "cosine": 0.3972,
-          "fused": 0.572,
+          "bm25": 3.0954,
+          "cosine": 0.4047,
+          "fused": 0.5714,
           "coverage": 0.6571,
           "passes": true,
           "used": false
@@ -2034,9 +2059,9 @@
           "title": "Is the Upperton Road practice open on Saturday?",
           "source": "faq",
           "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
-          "bm25": 2.9969,
+          "bm25": 3.0311,
           "cosine": 0.394,
-          "fused": 0.5629,
+          "fused": 0.5645,
           "coverage": 0.5739,
           "passes": true,
           "used": false
@@ -2047,9 +2072,9 @@
           "title": "Uppingham Road Practice opening hours",
           "source": "hours",
           "text": "Uppingham Road Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–7pm, Thursday 9am–7pm, Friday 9am–5pm, Saturday 9am–12pm, Sunday closed.",
-          "bm25": 2.6967,
-          "cosine": 0.3261,
-          "fused": 0.5223,
+          "bm25": 2.6369,
+          "cosine": 0.3107,
+          "fused": 0.5132,
           "coverage": 0.5739,
           "passes": true,
           "used": false
@@ -2060,9 +2085,9 @@
           "title": "Upperton Road Practice opening hours",
           "source": "hours",
           "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
-          "bm25": 1.0437,
-          "cosine": 0.154,
-          "fused": 0.3129,
+          "bm25": 1.023,
+          "cosine": 0.1454,
+          "fused": 0.3066,
           "coverage": 0.2311,
           "passes": false,
           "used": false
@@ -2088,6 +2113,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "service:check-up#0",
@@ -2095,9 +2121,9 @@
           "title": "Check-up",
           "source": "service",
           "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
-          "bm25": 5.7564,
+          "bm25": 5.813,
           "cosine": 0.5693,
-          "fused": 0.7082,
+          "fused": 0.7092,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2108,9 +2134,9 @@
           "title": "Are you taking new patients?",
           "source": "faq",
           "text": "Yes, new patients are always welcome.",
-          "bm25": 1.9846,
-          "cosine": 0.0556,
-          "fused": 0.3742,
+          "bm25": 2.0504,
+          "cosine": 0.0838,
+          "fused": 0.3899,
           "coverage": 0.4354,
           "passes": false,
           "used": false
@@ -2122,8 +2148,8 @@
           "source": "location",
           "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
           "bm25": 0,
-          "cosine": 0.145,
-          "fused": 0.0551,
+          "cosine": 0.1412,
+          "fused": 0.0537,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2171,6 +2197,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:1#0",
@@ -2205,8 +2232,8 @@
           "source": "hours",
           "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
           "bm25": 0,
-          "cosine": 0.0061,
-          "fused": 0.0023,
+          "cosine": 0.0114,
+          "fused": 0.0043,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2254,29 +2281,30 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
-        {
-          "id": "location:uppingham-road-practice#0",
-          "docId": "location:uppingham-road-practice",
-          "title": "Uppingham Road Practice address",
-          "source": "location",
-          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
-          "bm25": 2.6978,
-          "cosine": 0.2998,
-          "fused": 0.5124,
-          "coverage": 1,
-          "passes": false,
-          "used": false
-        },
         {
           "id": "location:upperton-road-practice#0",
           "docId": "location:upperton-road-practice",
           "title": "Upperton Road Practice address",
           "source": "location",
           "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
-          "bm25": 2.6978,
-          "cosine": 0.2931,
-          "fused": 0.5098,
+          "bm25": 2.6521,
+          "cosine": 0.3117,
+          "fused": 0.5145,
+          "coverage": 1,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 2.6521,
+          "cosine": 0.3092,
+          "fused": 0.5135,
           "coverage": 1,
           "passes": false,
           "used": false
@@ -2288,8 +2316,8 @@
           "source": "faq",
           "text": "Yes, new patients are always welcome.",
           "bm25": 0,
-          "cosine": 0.0549,
-          "fused": 0.0209,
+          "cosine": 0.0552,
+          "fused": 0.021,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2337,6 +2365,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "location:uppingham-road-practice#0",
@@ -2345,8 +2374,8 @@
           "source": "location",
           "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
           "bm25": 0,
-          "cosine": 0.112,
-          "fused": 0.0426,
+          "cosine": 0.119,
+          "fused": 0.0452,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2358,8 +2387,8 @@
           "source": "location",
           "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
           "bm25": 0,
-          "cosine": 0.0983,
-          "fused": 0.0373,
+          "cosine": 0.1091,
+          "fused": 0.0414,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2424,6 +2453,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:2#0",
@@ -2431,9 +2461,9 @@
           "title": "Is there parking?",
           "source": "faq",
           "text": "There is no private parking; the nearest pay-and-display is on the next street.",
-          "bm25": 4.3832,
+          "bm25": 4.4015,
           "cosine": 0.798,
-          "fused": 0.7652,
+          "fused": 0.7657,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2445,8 +2475,8 @@
           "source": "faq",
           "text": "Yes, we are taking new NHS and private patients.",
           "bm25": 0,
-          "cosine": 0.1518,
-          "fused": 0.0577,
+          "cosine": 0.1584,
+          "fused": 0.0602,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2484,8 +2514,8 @@
           "source": "faq",
           "text": "We take card and cash; payment is due on the day of treatment.",
           "bm25": 0,
-          "cosine": 0.0412,
-          "fused": 0.0156,
+          "cosine": 0.0417,
+          "fused": 0.0159,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2511,6 +2541,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:0#0",
@@ -2518,9 +2549,9 @@
           "title": "Are you taking new patients?",
           "source": "faq",
           "text": "Yes, we are taking new NHS and private patients.",
-          "bm25": 13.6563,
-          "cosine": 0.8522,
-          "fused": 0.8825,
+          "bm25": 10.4981,
+          "cosine": 0.8552,
+          "fused": 0.8675,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2531,10 +2562,10 @@
           "title": "Do you help nervous patients?",
           "source": "faq",
           "text": "Yes, tell us when you book and we will give you a longer appointment and go at your pace.",
-          "bm25": 1.6834,
-          "cosine": 0.1599,
-          "fused": 0.3886,
-          "coverage": 0.1783,
+          "bm25": 1.7057,
+          "cosine": 0.1846,
+          "fused": 0.4001,
+          "coverage": 0.2456,
           "passes": false,
           "used": false
         },
@@ -2544,10 +2575,10 @@
           "title": "Emergency advice",
           "source": "emergency",
           "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
-          "bm25": 1.3173,
-          "cosine": 0.0624,
-          "fused": 0.3136,
-          "coverage": 0.1783,
+          "bm25": 1.3413,
+          "cosine": 0.0823,
+          "fused": 0.324,
+          "coverage": 0.2456,
           "passes": false,
           "used": false
         },
@@ -2558,8 +2589,8 @@
           "source": "faq",
           "text": "There is no private parking; the nearest pay-and-display is on the next street.",
           "bm25": 0,
-          "cosine": 0.1866,
-          "fused": 0.0709,
+          "cosine": 0.2155,
+          "fused": 0.0819,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2571,8 +2602,8 @@
           "source": "service",
           "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
           "bm25": 0,
-          "cosine": 0.1323,
-          "fused": 0.0503,
+          "cosine": 0.1069,
+          "fused": 0.0406,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2598,6 +2629,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:4#0",
@@ -2605,9 +2637,9 @@
           "title": "Is the practice wheelchair accessible?",
           "source": "faq",
           "text": "Yes, there is step-free access and an accessible toilet.",
-          "bm25": 7.7414,
+          "bm25": 7.792,
           "cosine": 0.8022,
-          "fused": 0.8242,
+          "fused": 0.8248,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2619,21 +2651,8 @@
           "source": "hours",
           "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
           "bm25": 0,
-          "cosine": 0.0733,
-          "fused": 0.0279,
-          "coverage": 0,
-          "passes": false,
-          "used": false
-        },
-        {
-          "id": "hours:north-practice#0",
-          "docId": "hours:north-practice",
-          "title": "North Practice opening hours",
-          "source": "hours",
-          "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
-          "bm25": 0,
-          "cosine": 0.0514,
-          "fused": 0.0195,
+          "cosine": 0.0442,
+          "fused": 0.0168,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2652,14 +2671,27 @@
           "used": false
         },
         {
+          "id": "hours:north-practice#0",
+          "docId": "hours:north-practice",
+          "title": "North Practice opening hours",
+          "source": "hours",
+          "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.0245,
+          "fused": 0.0093,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
           "id": "faq:1#0",
           "docId": "faq:1",
           "title": "Do you offer payment plans?",
           "source": "faq",
           "text": "We take card and cash; payment is due on the day of treatment.",
           "bm25": 0,
-          "cosine": 0.0119,
-          "fused": 0.0045,
+          "cosine": 0.012,
+          "fused": 0.0046,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2685,6 +2717,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "price:teeth-whitening#0",
@@ -2692,9 +2725,9 @@
           "title": "Teeth whitening",
           "source": "pricing",
           "text": "Teeth whitening: from £300. Appointment length 60 minutes.",
-          "bm25": 7.1939,
+          "bm25": 7.2516,
           "cosine": 0.6757,
-          "fused": 0.7698,
+          "fused": 0.7705,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2706,8 +2739,8 @@
           "source": "hours",
           "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
           "bm25": 0,
-          "cosine": 0.1771,
-          "fused": 0.0673,
+          "cosine": 0.1311,
+          "fused": 0.0498,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2719,21 +2752,8 @@
           "source": "hours",
           "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
           "bm25": 0,
-          "cosine": 0.1498,
-          "fused": 0.0569,
-          "coverage": 0,
-          "passes": false,
-          "used": false
-        },
-        {
-          "id": "faq:0#0",
-          "docId": "faq:0",
-          "title": "Are you taking new patients?",
-          "source": "faq",
-          "text": "Yes, we are taking new NHS and private patients.",
-          "bm25": 0,
-          "cosine": 0.1231,
-          "fused": 0.0468,
+          "cosine": 0.1033,
+          "fused": 0.0393,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2745,8 +2765,21 @@
           "source": "faq",
           "text": "We take card and cash; payment is due on the day of treatment.",
           "bm25": 0,
-          "cosine": 0.0971,
-          "fused": 0.0369,
+          "cosine": 0.0985,
+          "fused": 0.0374,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, we are taking new NHS and private patients.",
+          "bm25": 0,
+          "cosine": 0.0817,
+          "fused": 0.0311,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2772,6 +2805,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "service:root-canal#0",
@@ -2779,25 +2813,12 @@
           "title": "Root canal",
           "source": "service",
           "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
-          "bm25": 6.6576,
+          "bm25": 6.7248,
           "cosine": 0.4658,
-          "fused": 0.683,
+          "fused": 0.6839,
           "coverage": 1,
           "passes": true,
           "used": true
-        },
-        {
-          "id": "hours:central-practice#0",
-          "docId": "hours:central-practice",
-          "title": "Central Practice opening hours",
-          "source": "hours",
-          "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
-          "bm25": 0,
-          "cosine": 0.0824,
-          "fused": 0.0313,
-          "coverage": 0,
-          "passes": false,
-          "used": false
         },
         {
           "id": "location:central-practice#0",
@@ -2806,8 +2827,21 @@
           "source": "location",
           "text": "Central Practice address: 20 High Street, Leeds. Phone 0113 496 0105.",
           "bm25": 0,
-          "cosine": 0.0786,
-          "fused": 0.0299,
+          "cosine": 0.1237,
+          "fused": 0.047,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:central-practice#0",
+          "docId": "hours:central-practice",
+          "title": "Central Practice opening hours",
+          "source": "hours",
+          "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.071,
+          "fused": 0.027,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2859,6 +2893,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "hours:north-practice#0",
@@ -2866,9 +2901,9 @@
           "title": "North Practice opening hours",
           "source": "hours",
           "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
-          "bm25": 8.224,
-          "cosine": 0.5507,
-          "fused": 0.7336,
+          "bm25": 8.0026,
+          "cosine": 0.5391,
+          "fused": 0.727,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -2879,9 +2914,9 @@
           "title": "Central Practice opening hours",
           "source": "hours",
           "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
-          "bm25": 5.8612,
-          "cosine": 0.4245,
-          "fused": 0.655,
+          "bm25": 5.704,
+          "cosine": 0.418,
+          "fused": 0.6498,
           "coverage": 0.7385,
           "passes": true,
           "used": false
@@ -2892,9 +2927,9 @@
           "title": "North Practice address",
           "source": "location",
           "text": "North Practice address: 21 High Street, Leeds. Phone 0113 496 0106.",
-          "bm25": 2.5898,
-          "cosine": 0.134,
-          "fused": 0.4435,
+          "bm25": 2.5091,
+          "cosine": 0.1281,
+          "fused": 0.4367,
           "coverage": 0.2615,
           "passes": false,
           "used": false
@@ -2905,9 +2940,9 @@
           "title": "Emergency advice",
           "source": "emergency",
           "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
-          "bm25": 1.3173,
+          "bm25": 1.3413,
           "cosine": 0.0629,
-          "fused": 0.3138,
+          "fused": 0.3166,
           "coverage": 0.2156,
           "passes": false,
           "used": false
@@ -2919,8 +2954,8 @@
           "source": "faq",
           "text": "We take card and cash; payment is due on the day of treatment.",
           "bm25": 0,
-          "cosine": 0.0388,
-          "fused": 0.0147,
+          "cosine": 0.0394,
+          "fused": 0.015,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -2942,6 +2977,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "emergency#0",
@@ -3025,6 +3061,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "price:scale-and-polish#0",
@@ -3112,6 +3149,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:2#0",
@@ -3119,9 +3157,9 @@
           "title": "Is breakfast included?",
           "source": "faq",
           "text": "Breakfast is included with every room.",
-          "bm25": 7.1658,
+          "bm25": 7.2068,
           "cosine": 0.8287,
-          "fused": 0.8276,
+          "fused": 0.8281,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -3199,6 +3237,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:1#0",
@@ -3206,9 +3245,9 @@
           "title": "Do you allow pets?",
           "source": "faq",
           "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
-          "bm25": 7.156,
+          "bm25": 7.2014,
           "cosine": 0.7585,
-          "fused": 0.8008,
+          "fused": 0.8014,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -3240,19 +3279,6 @@
           "used": false
         },
         {
-          "id": "location:thames-court-hotel#0",
-          "docId": "location:thames-court-hotel",
-          "title": "Thames Court Hotel address",
-          "source": "location",
-          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
-          "bm25": 0,
-          "cosine": 0.0568,
-          "fused": 0.0216,
-          "coverage": 0,
-          "passes": false,
-          "used": false
-        },
-        {
           "id": "price:twin#0",
           "docId": "price:twin",
           "title": "Twin",
@@ -3261,6 +3287,19 @@
           "bm25": 0,
           "cosine": 0.0522,
           "fused": 0.0198,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:suite#0",
+          "docId": "price:suite",
+          "title": "Suite",
+          "source": "pricing",
+          "text": "Suite: £264 per night, up to 3 guests.",
+          "bm25": 0,
+          "cosine": 0.0503,
+          "fused": 0.0191,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -3286,6 +3325,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "price:standard-double#0",
@@ -3293,9 +3333,9 @@
           "title": "Standard Double",
           "source": "pricing",
           "text": "Standard Double: £114 per night, up to 2 guests.",
-          "bm25": 8.046,
+          "bm25": 8.1152,
           "cosine": 0.7451,
-          "fused": 0.8057,
+          "fused": 0.8064,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -3306,9 +3346,9 @@
           "title": "Suite",
           "source": "pricing",
           "text": "Suite: £264 per night, up to 3 guests.",
-          "bm25": 2.3943,
+          "bm25": 2.4185,
           "cosine": 0.2594,
-          "fused": 0.4798,
+          "fused": 0.4812,
           "coverage": 0.3434,
           "passes": false,
           "used": false
@@ -3319,9 +3359,9 @@
           "title": "Twin",
           "source": "pricing",
           "text": "Twin: £126 per night, up to 2 guests.",
-          "bm25": 2.3943,
+          "bm25": 2.4185,
           "cosine": 0.2375,
-          "fused": 0.4714,
+          "fused": 0.4729,
           "coverage": 0.3434,
           "passes": false,
           "used": false
@@ -3332,9 +3372,9 @@
           "title": "Family Room",
           "source": "pricing",
           "text": "Family Room: £180 per night, up to 4 guests.",
-          "bm25": 2.2641,
+          "bm25": 2.2897,
           "cosine": 0.2218,
-          "fused": 0.4572,
+          "fused": 0.4589,
           "coverage": 0.3434,
           "passes": false,
           "used": false
@@ -3345,9 +3385,9 @@
           "title": "Do you allow pets?",
           "source": "faq",
           "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
-          "bm25": 1.7877,
+          "bm25": 1.8099,
           "cosine": 0.2412,
-          "fused": 0.4288,
+          "fused": 0.4307,
           "coverage": 0.2859,
           "passes": false,
           "used": false
@@ -3373,6 +3413,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:cancellation#0",
@@ -3380,9 +3421,9 @@
           "title": "Cancellation policy",
           "source": "policy",
           "text": "Cancellation policy: Free cancellation up to 48 hours before arrival; after that the first night is charged.",
-          "bm25": 4.2868,
+          "bm25": 4.34,
           "cosine": 0.4891,
-          "fused": 0.6452,
+          "fused": 0.6466,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -3393,9 +3434,9 @@
           "title": "Do you have wifi?",
           "source": "faq",
           "text": "Yes, free wifi is available throughout the hotel.",
-          "bm25": 2.1149,
+          "bm25": 2.1335,
           "cosine": 0.0711,
-          "fused": 0.3897,
+          "fused": 0.3911,
           "coverage": 0.4354,
           "passes": false,
           "used": false
@@ -3433,8 +3474,8 @@
           "source": "location",
           "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
           "bm25": 0,
-          "cosine": 0.0251,
-          "fused": 0.0095,
+          "cosine": 0.0484,
+          "fused": 0.0184,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -3460,6 +3501,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "faq:4#0",
@@ -3467,9 +3509,9 @@
           "title": "How far is the station?",
           "source": "faq",
           "text": "The main Reading station is about 10 minutes away by taxi.",
-          "bm25": 5.7907,
+          "bm25": 5.8434,
           "cosine": 0.6212,
-          "fused": 0.7285,
+          "fused": 0.7294,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -3494,8 +3536,8 @@
           "source": "location",
           "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
           "bm25": 0,
-          "cosine": 0.1002,
-          "fused": 0.0381,
+          "cosine": 0.0969,
+          "fused": 0.0368,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -3547,6 +3589,7 @@
       "refusalCorrect": null,
       "decision": "answer",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:check-in#0",
@@ -3554,9 +3597,9 @@
           "title": "Check-in and check-out",
           "source": "policy",
           "text": "Check-in is from 2pm and check-out is by 11am.",
-          "bm25": 8.1169,
+          "bm25": 8.1799,
           "cosine": 0.7849,
-          "fused": 0.8215,
+          "fused": 0.8222,
           "coverage": 1,
           "passes": true,
           "used": true
@@ -3567,9 +3610,9 @@
           "title": "Do you allow pets?",
           "source": "faq",
           "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
-          "bm25": 1.7877,
+          "bm25": 1.8099,
           "cosine": 0.1241,
-          "fused": 0.3843,
+          "fused": 0.3862,
           "coverage": 0.3034,
           "passes": false,
           "used": false
@@ -3580,9 +3623,9 @@
           "title": "Thames Court Hotel opening hours",
           "source": "hours",
           "text": "Thames Court Hotel opening hours: Monday 24 hours, Tuesday 24 hours, Wednesday 24 hours, Thursday 24 hours, Friday 24 hours, Saturday 24 hours, Sunday 24 hours.",
-          "bm25": 1.6894,
-          "cosine": 0.0991,
-          "fused": 0.3661,
+          "bm25": 1.6374,
+          "cosine": 0.0962,
+          "fused": 0.3601,
           "coverage": 0.3034,
           "passes": false,
           "used": false
@@ -3630,6 +3673,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:cancellation#0",
@@ -3640,6 +3684,19 @@
           "bm25": 0,
           "cosine": 0.0889,
           "fused": 0.0338,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:thames-court-hotel#0",
+          "docId": "location:thames-court-hotel",
+          "title": "Thames Court Hotel address",
+          "source": "location",
+          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
+          "bm25": 0,
+          "cosine": 0.0574,
+          "fused": 0.0218,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -3666,19 +3723,6 @@
           "bm25": 0,
           "cosine": 0.0431,
           "fused": 0.0164,
-          "coverage": 0,
-          "passes": false,
-          "used": false
-        },
-        {
-          "id": "location:thames-court-hotel#0",
-          "docId": "location:thames-court-hotel",
-          "title": "Thames Court Hotel address",
-          "source": "location",
-          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
-          "bm25": 0,
-          "cosine": 0.0357,
-          "fused": 0.0135,
           "coverage": 0,
           "passes": false,
           "used": false
@@ -3713,6 +3757,7 @@
       "refusalCorrect": true,
       "decision": "refuse",
       "generation": "extractive",
+      "providerError": null,
       "top": [
         {
           "id": "policy:check-in#0",
@@ -3760,8 +3805,8 @@
           "source": "location",
           "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
           "bm25": 0,
-          "cosine": 0.0227,
-          "fused": 0.0086,
+          "cosine": 0.0219,
+          "fused": 0.0083,
           "coverage": 0,
           "passes": false,
           "used": false

@@ -41,3 +41,8 @@ data/
 
 # Prebuilt LiveKit worker (npm run agent:build)
 dist-agent
+
+# MLflow local store (rebuild with tracking/log_runs.py)
+tracking/mlflow.db
+tracking/artifacts/
+.venv-mlflow/

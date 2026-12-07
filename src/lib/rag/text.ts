@@ -1,10 +1,12 @@
 /**
  * Tokeniser shared by BM25, feature-hashing vectors, and the relevance gate.
  * Hyphens split so "check-in" and "check in" meet. "wi-fi" folds to "wifi".
+ * Spoken fillers ("sorry", "um", "okay", "quick question") are stop words: a phone
+ * transcript carries them, and they must not count as an unsupported topic.
  */
 
 const STOP = new Set(
-  `a an the and or of to in on at for is are am be do does did you your we our i me my it this that what which who how can could would will with from have has any there please hi hello thanks thank just also about into over much many some very really get got leave put make give know look looking want need tell ask hotel hotels guest guests practice clinic site week allowed allow offer offers offering perform performs arrange arranged bring`.split(
+  `a an the and or of to in on at for is are am be do does did you your we our i me my it this that what which who how can could would will with from have has any there please hi hello thanks thank just also about into over much many some very really get got leave put make give know look looking want need tell ask hotel hotels guest guests practice clinic site week allowed allow offer offers offering perform performs arrange arranged bring sorry um uh erm er hmm okay ok yeah yep well actually wondering wonder quick question take taking currently still`.split(
     ' ',
   ),
 )

@@ -12,7 +12,7 @@ import { loadLatencyConfig, SilenceMonitor, TokenBudget, type LatencyConfig, typ
 import { loadLlmClient, type LlmClient } from '../llm.ts'
 import { CallTrace, type Sink, type TurnTrace } from '../tracingCore.ts'
 import { emptyBooking, localToday, resumePrompt, runBookingAgent, type BookingState } from './agents/booking.ts'
-import { CLARIFY_TEXT, runFaqAgent } from './agents/faq.ts'
+import { CLARIFY_TEXT, runFaqAgent, type FaqRetrievalTrace } from './agents/faq.ts'
 import { buildLeakIndex, runGuardAgent, type LeakIndex } from './agents/guard.ts'
 import { runMetaAgent } from './agents/meta.ts'
 import { triage, type TriageResult } from './agents/triage.ts'
@@ -236,6 +236,7 @@ export class Platform {
     // 1) Injection screen - before triage and before any tool can run
     const inj = screenInjection(text)
     let reply: AgentReply
+    let ragTrace: FaqRetrievalTrace | null = null
     let tr: TriageResult
     if (inj.flagged) {
       tr = { intent: 'injection', to: 'guard', confidence: 1, rule: `injection:${inj.rules.join(',')}` }
@@ -262,7 +263,9 @@ export class Platform {
       } else {
         const faq = await agentSpan('faq', () => runFaqAgent({ tenant: t, ctx, llm: this.llm, cache: this.cache, config: this.config, tokens: this.tokens, callId, tools }, text, tr), (r) => ({ decision: r.decision, tools: tools.filter((x) => x.agent === 'faq').map((x) => `${x.tool}:${x.ok ? 'ok' : x.error}`), tokens: r.tokens, model: r.model, ttft_ms: r.llmMeta?.ttftMs ?? null, cache_hit: r.llmMeta?.cacheHit ?? false, fallback: r.llmMeta?.fallback ?? null }))
         reply = faq
-        if (faq.decision === 'no_grounded_passage') s.failedClarifications++
+        ragTrace = faq.retrieval ?? null
+        // A refusal counts like a failed clarification: two in a row and the caller goes to the team.
+        if (faq.decision === 'no_grounded_passage' || faq.decision === 'rag_refuse') s.failedClarifications++
         else s.failedClarifications = 0
         if (s.failedClarifications >= 2) reply = await this.humanHandoff(t, ctx, tools, 'repeated_clarification_failure')
         if (faq.llmMeta) tb.set({ llm_ttft_ms: faq.llmMeta.ttftMs, cache_hit: faq.llmMeta.cacheHit, fallback: faq.llmMeta.fallback ? { reason: faq.llmMeta.fallback, step: faq.llmMeta.step } : null } as never)
@@ -298,6 +301,8 @@ export class Platform {
       intent: tr.intent, outcome: s.booking.done && reply.decision.endsWith(':ok') ? 'booked' : s.escalated ? 'transferred' : null,
       handoff: s.escalated, step_after: s.booking.expecting ?? (s.booking.active ? 'booking' : 'idle'), model: reply.model ?? 'none', tokens,
       reply_chars: out.length, agent_path: 'platform', citations: reply.citations,
+      // Knowledge retrieval behind a faq answer: decision, cited chunk ids and the ranked candidates. Never spoken.
+      ...(ragTrace ? { retrieval: ragTrace } : {}),
       guard: { ok: g.ok, blocked: g.blocked, violations: g.violations }, tool_calls: tools.map((x) => ({ tool: x.tool, ok: x.ok, result: x.error ?? 'ok' })),
       tenant: t.id, vertical: t.vertical, handoffs, injection: inj.rules, router: { reason: tr.rule, confidence: tr.confidence, matched_rule: tr.rule, intent: tr.intent, latency_ms: 0 },
     } as never)

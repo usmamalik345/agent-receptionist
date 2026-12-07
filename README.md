@@ -54,7 +54,7 @@ flowchart LR
 - **Hybrid retrieval.** BM25 (k1 1.2, b 0.75) plus cosine over a 256-dimensional feature-hashing vector (signed hashes of stemmed tokens and character trigrams, L2 normalised). The fused score is `0.62 * bm25/(bm25+1.5) + 0.38 * max(cosine, 0)`. This runs in the browser. It does not call an embedding API.
 - **Relevance gate.** A chunk is quoted only when the question's in-corpus term coverage is at least 0.5, the share of the question that names something in no note is at most 0.45, and the lexical score clears its floor (BM25 at least 1, or cosine at least 0.42 with some lexical overlap). Otherwise the receptionist refuses and does not guess. Extra citations must sit close to the top score and must contain every question term the top chunk used, so a neighbouring site is not cited for a question that named one site.
 - **Generation.** With no key, the answer is the cited note, word for word (`mode: offline`). If `GEMINI_API_KEY` or `GROQ_API_KEY` is set, `npm run eval:rag` may phrase a grounded answer with that free tier. The default Gemini model is `gemini-flash-lite-latest` (`LLM_MODEL` overrides it). The script does not read a `.env` file. The browser desk never sees a key. A model answer that introduces a number absent from the cited notes is discarded and the extractive wording is kept. The model is not called when the gate refuses. If every provider call fails, the report is labelled `offline/fallback` and the command exits non-zero, so a dead model is not reported as a Gemini run.
-- **Where it sits.** Voice and test-call turns still go through the orchestrator (`search_knowledge` BM25, hours and price tools, the booking agent). The knowledge desk is the visitor-facing retrieval path on the business page. The Testing page (`/app/:tenant/engineering`) shows the committed RAG report next to the latency harness report.
+- **Where it sits.** The knowledge desk on the business page and the voice / test-call turns use the same index and gate. On a call, the orchestrator's `search_knowledge` tool runs this retrieval (one cached index per tenant, built once, no network); only gate-passing chunks reach the response agent, a question no note covers gets a spoken refusal (two in a row go to the team), and a misheard fragment is asked again. Cited note and chunk ids go to the turn trace (`retrieval`, `citations`), never into the spoken reply. Bookings, opening hours and prices still go to the booking agent and the config tools. The Testing page (`/app/:tenant/engineering`) shows the committed RAG report next to the latency harness report.
 
 Knowledge desk code: `src/lib/rag/` (corpus, chunking, hashing vectors, hybrid index, answers, scoring), `evals/rag/questions.jsonl`, `scripts/rag-eval.mts`, `src/console/KnowledgeView.tsx`, `src/console/RagReportPanel.tsx`.
 
@@ -151,21 +151,32 @@ A PSTN or SIP number can be attached later in the LiveKit dashboard to this same
 
 `npm run latency:eval` runs the current `evals/platform.jsonl` through the real orchestrator and records end-to-end turn latency (p50 and p95). It does not read a `.env` file. A free-tier key in the environment selects Gemini or Groq (see below). With no key, the report is labeled **mock**. If `GITHUB_ACTIONS=true`, it stays on mock even when a key is present. CI does not run this harness.
 
-The mock column is copied from [`evals/reports/latency-harness-latest.json`](evals/reports/latency-harness-latest.json), one run at `2026-12-07T09:03:18.794Z` on Linux 6.12.115+ x64, Node v22.23.5. The real-LLM column was not measured: no API key was available.
+The mock column is copied from [`evals/reports/latency-harness-latest.json`](evals/reports/latency-harness-latest.json), one run at `2026-12-07T12:35:44.800Z` on Linux 6.12.113+ x64, Node v24.22.1. The real column is copied from [`evals/reports/latency-gemini-relaxed-budget-2026-12-07.json`](evals/reports/latency-gemini-relaxed-budget-2026-12-07.json), one run at `2026-12-07T12:56:00.254Z` on the same machine, model `gemini-3.5-flash-lite` on the Gemini free tier, over the internet from a cloud Linux box. It is one run, so treat the tail as noisy.
 
-| | Mock (measured) | Real free-tier LLM |
+| | Mock (CPU only) | Real Gemini free tier (network) |
 |---|---|---|
-| Measured in this commit | yes | **no** |
-| Mode | mock | — |
-| Cases passed | 297/297 | — |
-| Turns passed | 737/737 | — |
-| End-to-end turn latency p50 | 0.18 ms (n=737) | — |
-| End-to-end turn latency p95 | 0.54 ms (n=737) | — |
-| Model-turn latency p50 | 0.4 ms (n=66) | — |
-| Model-turn latency p95 | 1 ms (n=66) | — |
-| Model turns | 66 | — |
+| Mode | mock | gemini |
+| Cases passed | 297/297 | 294/297 |
+| Turns passed | 737/737 | 734/737 |
+| End-to-end turn latency p50 | 0.21 ms (n=737) | 0.29 ms (n=737) |
+| End-to-end turn latency p95 | 0.61 ms (n=737) | 635.62 ms (n=737) |
+| Model-turn latency p50 | 0.5 ms (n=46) | 1101.31 ms (n=46) |
+| Model-turn latency p95 | 1.53 ms (n=46) | 10716.64 ms (n=46) |
+| Time to first token p50 / p95 | 0 / 0 ms | 585 / 4754 ms (n=46) |
+| Provider requests / errors / HTTP 429 | none | 53 / 7 / 0 |
 
-End-to-end here means wall clock inside `Platform.turn` (caller text in, reply text out) in this process. No HTTP server, speech-to-text, text-to-speech, or phone network. The mock client adds no artificial delay, so these milliseconds are CPU time, not Gemini or Groq latency. Do not fill the empty column with guessed numbers. After you run the command below, copy p50 and p95 from the new `evals/reports/latency-harness-latest.md` only if that file says `Mode: gemini` or `Mode: groq`.
+How to read the real column:
+
+- The 46 model turns are the turns that reach the model slot. Most turns are rule based and never call a model, which is why the all-turn p50 is tiny.
+- On 7 of the 46 model turns the provider call errored or timed out and the latency ladder fell back to a smaller model or a handoff. Those turns are inside the p95, which is why it is far above the median. The error types were not logged.
+- The 3 failed cases are replies worded differently from the exact text a scripted case expects. This is not an accuracy score.
+- The ladder budgets were relaxed for this run (`LATENCY_BUDGET_FIRST_AUDIO_MS=6000`, `FALLBACK_TIMEOUT_MS=8000`, `LLM_TIMEOUT_MS=15000`). The default first audio budget is 800 ms. The measured median model turn here, 1101 ms, is longer than that, and a probe with the default budget fell back to the handoff on both of its requests. So with this model on the free tier from this machine, the default budget would hand most model turns off to a person. A faster or closer model, or a looser budget, would change that. This was not tuned.
+- This is text only. No speech to text, text to speech, or phone network.
+- A first attempt with the default budget got an HTTP 429 and was discarded. It is not in the repo.
+
+The Testing page in the demo shows both columns, labelled separately.
+
+End-to-end here means wall clock inside `Platform.turn` (caller text in, reply text out) in this process. No HTTP server, speech-to-text, text-to-speech, or phone network. The mock client adds no artificial delay, so these milliseconds are CPU time, not Gemini or Groq latency. Copy numbers into the real column only from a report whose mode is `gemini` or `groq`.
 
 ```bash
 # Gemini free key: https://aistudio.google.com/apikey
@@ -175,13 +186,13 @@ LLM_PROVIDER=gemini LLM_API_KEY=... npm run latency:eval
 LLM_PROVIDER=groq LLM_API_KEY=... npm run latency:eval
 ```
 
-Export the key in the shell. The script never loads `.env` and never prints the key. A full real run waits 4 seconds between model turns (`--pace-ms=` to change it) and caps provider requests at 200 (`LLM_MAX_REQUESTS`). `--limit=20` runs a shorter slice of `evals/platform.jsonl` first. If both `GEMINI_API_KEY` and `GROQ_API_KEY` are set and `LLM_PROVIDER` is unset, Gemini is used. `LLM_API_KEY` with no provider stays on mock, so a paid endpoint is not guessed. `GOOGLE_API_KEY` is accepted as a Gemini key.
+Export the key in the shell. The script never loads `.env` and never prints the key. `--out=NAME` writes `evals/reports/NAME.json` and `.md` instead of the default `latency-harness-latest`, so a real run does not overwrite the mock report. With the key in the environment and `LLM_PROVIDER` unset, the harness picks Gemini, so set `LLM_PROVIDER=mock` for a mock run. A full real run waits 4 seconds between model turns (`--pace-ms=` to change it) and caps provider requests at 200 (`LLM_MAX_REQUESTS`). `--limit=20` runs a shorter slice of `evals/platform.jsonl` first. If both `GEMINI_API_KEY` and `GROQ_API_KEY` are set and `LLM_PROVIDER` is unset, Gemini is used. `LLM_API_KEY` with no provider stays on mock, so a paid endpoint is not guessed. `GOOGLE_API_KEY` is accepted as a Gemini key.
 
 Outside cases are not part of the 297. Format: [evals/contrib/README.md](evals/contrib/README.md).
 
 Data-derived settings: `MAX_TOKENS_PER_CALL=2500` and `TOKEN_RESERVE_PER_ANSWER=550` come from real token use (average 304, max 544 tokens per model answer across replay n=25 and probe n=90). `CALLER_SILENCE_MS=7000` is a design default and was not measured.
 
-**Not measured (browser / in-process path):** STT, TTS, real time-to-first-audio, phone-line latency. The LiveKit WebRTC path now logs STT / agent / TTFA on each live turn. Latencies in the November table above are in-process (the FAQ p95 on the Groq row includes that Groq call). The December harness table is a separate measurement and, in this commit, is mock only.
+**Not measured (browser / in-process path):** STT, TTS, real time-to-first-audio, phone-line latency. The LiveKit WebRTC path now logs STT / agent / TTFA on each live turn. Latencies in the November table above are in-process (the FAQ p95 on the Groq row includes that Groq call). The December harness table is a separate measurement: a mock column and, from 7 Dec 2026, one real Gemini free tier column (see above).
 
 ### Knowledge retrieval eval (measured here)
 
@@ -205,6 +216,22 @@ npm run eval:rag
 # GEMINI_API_KEY=... npm run eval:rag
 # GROQ_API_KEY=... npm run eval:rag
 ```
+
+### Experiment tracking (MLflow, local)
+
+`tracking/log_runs.py` logs the committed reports in `evals/reports/` into a local MLflow store. It is free: no server, no account, nothing leaves the machine, and it runs no model. It logs two experiments from four reports:
+
+- `rag-eval`: the offline run (`rag-latest.json`) and the Gemini run (`rag-gemini-latest.json`). Params: retriever method, embedding kind and dimensions, BM25 k1 and b, fusion formula, chunking, grounding gate, k, model, generation mode, question file and counts. Metrics: hit_at_5, mrr, citation_rate, refusal_accuracy, refusal_rate, run_elapsed_ms. `run_elapsed_ms` is whole run wall time including pacing sleeps, not per answer latency.
+- `latency`: the mock harness report and the real Gemini harness report. Params: mode, model, pace, ladder budgets. Metrics: pass counts, turn and model turn p50 and p95, time to first token, provider requests and errors.
+
+```bash
+python3 -m venv .venv-mlflow && .venv-mlflow/bin/pip install mlflow-skinny sqlalchemy alembic numpy pandas
+.venv-mlflow/bin/python tracking/log_runs.py       # writes tracking/mlflow.db (SQLite) and tracking/artifacts/
+.venv-mlflow/bin/python tracking/summarize.py      # prints the runs as a markdown table
+.venv-mlflow/bin/mlflow ui --backend-store-uri sqlite:///tracking/mlflow.db   # optional, local UI
+```
+
+The store itself is not committed, because it can be rebuilt from the reports. [`tracking/RUNS.md`](tracking/RUNS.md) is the table from the first logging run (7 Dec 2026). Only four runs exist so far, so this is a record of those runs, not a trend. The next step, running new RAG variants and comparing them here, has not been done.
 
 ## Limitations
 
@@ -519,12 +546,12 @@ Everything below runs offline and free by default (`LLM_PROVIDER=mock`). Nothing
 ```
 transcript -> triage agent (intent + risk, rules) -> router (rule | tool | retrieval | human, decision log)
   rule / tool  -> deterministic engine (+ create_ticket tool under an armed deadline)
-  retrieval    -> retrieval agent (BM25, citations) -> response agent (LLM) behind the latency ladder
+  retrieval    -> retrieval agent (hybrid RAG + gate, citations) -> response agent (LLM) behind the latency ladder
   human        -> hand-off
 -> guard (prices/times must be in the cited passages, no foreign phone/email, length cap) -> first audio
 ```
 - **Triage** (`server/agents/triage.ts`): intent from the router rules plus a risk level (`high` for breathing/swallowing/severe swelling, `medium` for emergencies/complaints). High-risk turns stay on the rule path, which always speaks the configured 999 / A&E line and raises an URGENT ticket.
-- **Retrieval** (`server/agents/retrieval.ts`): BM25 over passages built from the business config only (FAQs, prices, services, hours and address per practice, emergency policy). It returns passage ids and scores, never prose.
+- **Retrieval** (`server/agents/retrieval.ts`): the hybrid index from `src/lib/rag` (BM25 plus hashed vectors, relevance / coverage gate) over passages built from the business config only (FAQs, prices, services, hours and address per practice, emergency policy). It returns only gate-passing passage ids, chunk ids and scores, never prose; when nothing passes, the engine's config answer is used instead of the model.
 - **Response** (`server/agents/response.ts`): the prompt allows facts from CONTEXT only and asks for `[passage-id]` citations. Citations are stripped before TTS and kept in the trace. It only runs when the engine's answer is stateless (FAQ), so booking flows stay deterministic.
 - **Guard** (`server/agents/guard.ts`): model output with an ungrounded price/time or someone else's phone/email is **blocked**, and the caller gets the deterministic engine answer instead. Model output over `guardMaxChars` (320) is cut at a sentence. Engine copy is never cut (it carries safety lines); it only gets a `long_reply` warning.
 - `MULTI_AGENT=0` turns the retrieval/response agents off (engine only).

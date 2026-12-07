@@ -58,7 +58,19 @@ export interface TurnTrace {
   risk?: 'low' | 'medium' | 'high'
   /** engine = deterministic rule engine; multi_agent = retrieval + response agent */
   agent_path?: 'engine' | 'multi_agent'
-  retrieval?: { ids: string[]; scores: number[]; grounded: boolean; ms: number } | null
+  /**
+   * ids: cited note ids; chunks: the chunk ids behind them (hybrid RAG). decision / considered come from the
+   * relevance / coverage gate: 'refuse' means nothing passed and the caller was not given a guess.
+   */
+  retrieval?: {
+    ids: string[]
+    scores: number[]
+    grounded: boolean
+    ms: number
+    chunks?: string[]
+    decision?: 'answer' | 'refuse' | 'empty'
+    considered?: Array<{ chunkId: string; fused: number; bm25: number; coverage: number; passes: boolean }>
+  } | null
   citations?: string[]
   guard?: { ok: boolean; blocked: boolean; violations: Array<{ kind: string; value: string }> } | null
   cache_hit?: boolean
