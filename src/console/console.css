@@ -86,6 +86,8 @@
 .kpi:last-child{border-right:0}
 .kpi b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--t3);font-size:11.5px}
+.kpi small{display:block;color:var(--t3);font-size:10.5px;margin-top:2px}
+.kpis.cols-4{grid-template-columns:repeat(4,1fr)}
 /* swimlane timeline */
 .tl{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 .tl-h{display:flex;justify-content:space-between;color:var(--t2);font-size:11.5px;font-weight:500;margin-bottom:8px;gap:8px}
@@ -158,6 +160,16 @@
 .sec>header h3{margin:0;font-size:13px;font-weight:600}
 .sec>header p{margin:2px 0 0;color:var(--t3);font-size:12px}
 .sec .bd{padding:4px 16px 12px}
+.eng-lead{margin:0;color:var(--t2);max-width:68ch}
+.eng-body{margin:8px 0 0;color:var(--t2);font-size:12.5px;line-height:1.5}
+.eng-body:first-child{margin-top:8px}
+.note{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--warn-bg)}
+.note.ok{background:var(--acc-bg)}
+.note b{display:block;margin-bottom:4px;font-weight:600}
+.note p{margin:0;color:var(--t2);font-size:12.5px;line-height:1.45}
+.eng-strip{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 20px;border-bottom:1px solid var(--line);color:var(--t3);font-size:11.5px}
+.eng-strip a{color:var(--acc-t);font-weight:500;text-decoration:none}
+.eng-strip a:hover{text-decoration:underline}
 .fld{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .fld:last-child{border-bottom:0}
 .fld label,.fld .k{color:var(--t2)}
@@ -188,7 +200,7 @@
   .sb-bar .sb-menu{display:grid}
   .split{grid-template-columns:1fr}.split[data-detail=true] .list{display:none}.split[data-detail=false] .detail{display:none}
   .runner{grid-template-columns:1fr}.runner .sc{display:none}
-  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpis,.kpis.cols-4{grid-template-columns:repeat(2,1fr)}
   .lane{grid-template-columns:110px 1fr 52px}
   .grid2{grid-template-columns:1fr}.fld{grid-template-columns:1fr}.hours{grid-template-columns:repeat(4,1fr)}
   .sb-bar .hide-sm{display:none}

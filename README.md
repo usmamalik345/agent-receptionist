@@ -213,12 +213,14 @@ flowchart LR
 cp .env.example .env
 # in .env: AUTH_SECRET=$(openssl rand -base64 48), SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD,
 #          SEED_STAFF_USERS=front@erth.example=erth-abu-dhabi  SEED_STAFF_PASSWORD=...
+# If the API times out on db:5432 while the host can still open 127.0.0.1:5432:
+# sudo iptables-legacy -P FORWARD ACCEPT
 docker compose up --build          # Postgres + API on 127.0.0.1:8787, migrations + seed users on boot
 npm run dev                        # console on :5173, /api proxied to :8787 -> sign in
 docker compose exec api npm run db:user -- --email desk@mm.example --role staff --tenant mm-dental-care
 ```
 
-On 7 Dec 2026 `docker compose up --build` was run. Postgres 17 became healthy and `db/init/01-app-role.sh` created the `receptionist_app` role. The API container then exited: its TCP connection to `db:5432` timed out. A second container on that same Docker network also timed out reaching Postgres, while a TCP connection from the host to the published `127.0.0.1:5432` succeeded, and the API image itself answered `/healthz` when run with `ALLOW_MEMORY_STORE=true`. So this run does not show the compose stack serving requests. The compose file was not changed to hide that. Migrations, row-level security, and the API in production mode against a local Postgres 17 remain what the earlier non-Docker run covered (`npm run test:pg` when `PG_TEST_URL` is set).
+`db` in `DATABASE_URL` is the Compose service hostname. A timeout opening `db:5432`, while the host can still open the published `127.0.0.1:5432`, is not a bad URL. On 7 Dec 2026 that was `iptables-legacy` with FORWARD policy DROP (its Docker rules only named docker0) while the daemon programmed iptables-nft for the Compose bridge. Forwarded packets between containers hit that DROP. Docker's userland proxy still serves the published host port, which is why the host connection worked. `sudo iptables-legacy -P FORWARD ACCEPT` lets the bridge through. After that, `docker compose up --build` came up healthy the same day: `/readyz` returned ok, 22 tenants (11 hotel, 11 dental), storage `postgres`, db true, auth on, and llm provider `mock`. Migrations `001_init` and `002_tenant_rls` applied. `npm run test:pg` (when `PG_TEST_URL` is set) still covers the SQL layer outside Compose.
 
 Without Docker: `DATABASE_URL=sqlite:./data/app.db AUTH_SECRET=… SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… npm run dev:platform`.
 
