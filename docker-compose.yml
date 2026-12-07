@@ -3,6 +3,11 @@
 #   docker compose up --build
 #   API: http://localhost:8787/readyz     Console: npm run dev  (Vite proxies /api to :8787)
 # Ports bind to 127.0.0.1 only. The passwords below are local-dev defaults; override them in .env.
+# The API reaches Postgres at the compose DNS name db. If that TCP connection times out
+# while the host can still open 127.0.0.1:5432, the URL is fine: iptables-legacy still has
+# FORWARD policy DROP (rules only for docker0) while Docker is programming iptables-nft.
+# Published ports keep working through the userland proxy. On that host:
+#   sudo iptables-legacy -P FORWARD ACCEPT
 services:
   db:
     image: postgres:17-alpine

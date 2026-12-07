@@ -1,4 +1,4 @@
-import { Activity, CalendarCheck, Inbox, Menu, Mic, Moon, Search, Settings, Sun } from 'lucide-react'
+import { Activity, CalendarCheck, Gauge, Inbox, Menu, Mic, Moon, Search, Settings, Sun } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKE } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import './console.css'
@@ -7,6 +7,7 @@ import { TestCallView } from './TestCallView'
 import { AuthProvider, LoginPage, LoginView, SessionFoot, useAuth } from './auth'
 import { ConsoleState, initialTheme, statusOf, useConsole, type Theme } from './state'
 import { initials } from './ui'
+import { EngineeringView } from './EngineeringView'
 import { BookingsView, InboxView, LiveView, SettingsView, useSampleRun } from './views'
 
 const SECTIONS = [
@@ -15,6 +16,7 @@ const SECTIONS = [
   { id: 'bookings', label: 'Bookings', key: '3', icon: <CalendarCheck size={15} /> },
   { id: 'test', label: 'Test call', key: '4', icon: <Mic size={15} /> },
   { id: 'settings', label: 'Settings', key: '5', icon: <Settings size={15} /> },
+  { id: 'engineering', label: 'Testing', key: '6', icon: <Gauge size={15} /> },
 ] as const
 type Section = (typeof SECTIONS)[number]['id']
 const isTyping = (e: KeyboardEvent) => { const el = e.target as HTMLElement; return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) }
@@ -51,7 +53,7 @@ function Palette({ onClose, onPick, section, all }: { onClose: () => void; onPic
 }
 
 function Help({ onClose }: { onClose: () => void }) {
-  const rows: Array<[string, string[]]> = [['Switch business', ['⌘', 'K']], ['Go to section', ['1', '–', '5']], ['Test call', ['T']], ['Run sample calls (Live)', ['R']], ['Next / previous call', ['J', 'K']], ['Back to list', ['Esc']], ['Toggle dark mode', ['D']], ['Focus composer', ['/']], ['This help', ['?']]]
+  const rows: Array<[string, string[]]> = [['Switch business', ['⌘', 'K']], ['Go to section', ['1', '–', '6']], ['Test call', ['T']], ['Run sample calls (Live)', ['R']], ['Next / previous call', ['J', 'K']], ['Back to list', ['Esc']], ['Toggle dark mode', ['D']], ['Focus composer', ['/']], ['This help', ['?']]]
   return <div className="ov" onMouseDown={onClose}><div className="help" role="dialog" aria-label="Keyboard shortcuts" onMouseDown={(e) => e.stopPropagation()}><h2>Keyboard shortcuts</h2>{rows.map(([l, k]) => <div className="r" key={l}><span>{l}</span><span>{k.map((x, i) => (x === '–' ? <span key={i}> – </span> : <kbd key={i} style={{ marginLeft: 4 }}>{x}</kbd>))}</span></div>)}</div></div>
 }
 
@@ -149,6 +151,7 @@ function Shell() {
           {section === 'bookings' && <BookingsView tenantId={tenantId} />}
           {section === 'test' && <TestCallView tenantId={tenantId} />}
           {section === 'settings' && <SettingsView tenantId={tenantId} />}
+          {section === 'engineering' && <EngineeringView />}
         </div>
       </main>
       {menu && <div className="ov" style={{ zIndex: 14, background: 'rgba(10,10,12,.2)' }} onClick={() => setMenu(false)} />}

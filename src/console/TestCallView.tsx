@@ -1,5 +1,6 @@
 import { Mic, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { getSpeechRecognition, speakText, stopSpeaking, type SpeechRecognitionLike } from '../lib/speech'
 import { brand, platform, tenantList, tenants, type TurnResult } from './engine'
 import { scenariosFor, type Scenario } from './scenarios'
@@ -141,6 +142,10 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
           <LiveKitCallButton tenantId={tenantId} />
           <button className="btn hide-sm" onClick={silence} title="Simulate 7 s of caller silence">Silence 7 s</button>
           <button className="btn" onClick={reset} disabled={!call}><RotateCcw size={13} /> New call</button>
+        </div>
+        <div className="eng-strip">
+          <span>Mock responder in this browser.</span>
+          <Link to={`/app/${tenantId}/engineering`}>How it's tested</Link>
         </div>
         <div className="turns" aria-live="polite">
           {!call ? (
