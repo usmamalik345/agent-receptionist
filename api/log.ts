@@ -17,6 +17,11 @@ const ALLOWED_ORIGIN = /^https:\/\/(agent-receptionist[a-z0-9-]*\.vercel\.app)$|
 const hits = new Map<string, number[]>()
 let global: number[] = []
 
+const INSTANCE = Math.random().toString(36).slice(2, 8)
+
+/** Recent requests from this IP hash on this instance (for the x-demo-rl debug header). */
+function seen(key: string, now: number): number { return (hits.get(key) ?? []).filter((t) => now - t < 60_000).length }
+
 function limited(key: string, now: number): boolean {
   const arr = (hits.get(key) ?? []).filter((t) => now - t < 86_400_000)
   global = global.filter((t) => now - t < 600_000)
@@ -66,7 +71,7 @@ function cleanFeedback(f: Record<string, unknown>) {
   }
 }
 
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+const json = (status: number, body: unknown, rl = '') => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(rl ? { 'x-demo-rl': rl } : {}) } })
 
 export async function POST(request: Request): Promise<Response> {
   const now = Date.now()
@@ -74,17 +79,19 @@ export async function POST(request: Request): Promise<Response> {
   if (origin && !ALLOWED_ORIGIN.test(origin)) return json(403, { ok: false, error: 'origin' })
   const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || request.headers.get('x-real-ip') || 'unknown'
   const ipHash = createHash('sha256').update(`${process.env.DEMO_LOG_IP_SALT ?? 'demo'}|${ip}`).digest('hex').slice(0, 16)
-  if (limited(ipHash, now)) return json(429, { ok: false, error: 'rate_limited' })
+  const isLimited = limited(ipHash, now)
+  const rl = `${INSTANCE}:${ipHash.slice(0, 6)}:${seen(ipHash, now)}/${PER_IP_MIN}`
+  if (isLimited) return json(429, { ok: false, error: 'rate_limited' }, rl)
   const len = Number(request.headers.get('content-length') ?? 0)
-  if (len > MAX_BODY) return json(413, { ok: false, error: 'too_large' })
+  if (len > MAX_BODY) return json(413, { ok: false, error: 'too_large' }, rl)
   const raw = await request.text()
-  if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'too_large' })
+  if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'too_large' }, rl)
   let body: Record<string, unknown>
-  try { body = JSON.parse(raw) } catch { return json(400, { ok: false, error: 'bad_json' }) }
-  if (!body || typeof body !== 'object') return json(400, { ok: false, error: 'bad_body' })
+  try { body = JSON.parse(raw) } catch { return json(400, { ok: false, error: 'bad_json' }, rl) }
+  if (!body || typeof body !== 'object') return json(400, { ok: false, error: 'bad_body' }, rl)
   const kind = body.kind
   const data = (body.data ?? {}) as Record<string, unknown>
-  if ((kind !== 'session' && kind !== 'feedback') || typeof data.sid !== 'string' || !SID.test(data.sid)) return json(400, { ok: false, error: 'bad_kind_or_sid' })
+  if ((kind !== 'session' && kind !== 'feedback') || typeof data.sid !== 'string' || !SID.test(data.sid)) return json(400, { ok: false, error: 'bad_kind_or_sid' }, rl)
   const meta = { receivedAt: new Date(now).toISOString(), ipHash, country: str(request.headers.get('x-vercel-ip-country'), 4), ua: str(request.headers.get('user-agent'), 200) }
   const record = kind === 'session' ? { ...cleanSession(data), meta } : { ...cleanFeedback(data), meta }
   const path = kind === 'session' ? `sessions/${data.sid}.json` : `feedback/${data.sid}.json`
@@ -92,9 +99,9 @@ export async function POST(request: Request): Promise<Response> {
     await put(path, JSON.stringify(record), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' })
   } catch (e) {
     console.error('demo-log put failed', e instanceof Error ? e.message : e)
-    return json(502, { ok: false, error: 'store_failed' })
+    return json(502, { ok: false, error: 'store_failed' }, rl)
   }
-  return json(200, { ok: true, kind })
+  return json(200, { ok: true, kind }, rl)
 }
 
 export function GET(): Response { return json(405, { ok: false, error: 'POST only' }) }
