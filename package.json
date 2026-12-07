@@ -43,10 +43,13 @@
     "agent:dev": "tsx server/livekit/worker.ts dev",
     "agent:start": "tsx server/livekit/worker.ts start",
     "agent:build": "node scripts/build-agent.mjs",
-    "agent:prod": "node dist-agent/worker.mjs start"
+    "agent:prod": "node dist-agent/worker.mjs start",
+    "logs:pull": "node scripts/pull-test-logs.mjs",
+    "logs:metrics": "node scripts/test-metrics.mjs"
   },
   "dependencies": {
     "@livekit/agents": "^1.10.1",
+    "@vercel/blob": "^2.9.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

@@ -249,3 +249,23 @@
 /* LiveKit live-call control on the test-call toolbar */
 .sb .lk-call{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(420px,100%)}
 .sb .lk-note{font-size:11px;color:var(--t3);line-height:1.3}
+/* public demo: intro + feedback */
+.demo-intro{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.demo-intro .di-text{flex:1 1 420px;min-width:0}
+.demo-intro h1{font-size:15px;margin:0 0 2px}
+.demo-intro p{margin:0;color:var(--t2);font-size:12.5px;line-height:1.45}
+.demo-intro .di-note{color:var(--t3);font-size:11.5px;margin-top:3px}
+.di-try{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.di-try>span{color:var(--t3);font-size:11.5px}
+.di-chip{border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--t1)}
+.di-chip b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--t1);color:var(--panel);font-size:10px;margin-right:3px}
+.di-chip:disabled{opacity:.5;cursor:default}
+.fb-card{margin:14px 0 6px;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;background:var(--panel);display:grid;gap:7px;max-width:560px}
+.fb-done{color:var(--acc-t);font-weight:500}
+.fb-h{font-weight:600;font-size:13px}.fb-h span{font-weight:400;color:var(--t3);font-size:11.5px}
+.fb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
+.fb-row>span{min-width:120px;color:var(--t2)}
+.fb-pick{min-width:34px;height:28px;padding:0 10px;border:1px solid var(--line-2);background:var(--bg);border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--t1)}
+.fb-pick[aria-pressed=true]{background:var(--t1);color:var(--panel);border-color:var(--t1)}
+.fb-text{height:30px;border:1px solid var(--line-2);border-radius:6px;padding:0 8px;font:inherit;font-size:12.5px;background:var(--bg);color:var(--t1)}
+@media (max-width:860px){.demo-intro{padding:8px 12px}.demo-intro .di-text{flex-basis:100%}.fb-row>span{min-width:100%}.sb .cmdbox input{font-size:16px}.cmdbox .p{display:none}}

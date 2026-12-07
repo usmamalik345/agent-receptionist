@@ -233,6 +233,18 @@ python3 -m venv .venv-mlflow && .venv-mlflow/bin/pip install mlflow-skinny sqlal
 
 The store itself is not committed, because it can be rebuilt from the reports. [`tracking/RUNS.md`](tracking/RUNS.md) is the table from the first logging run (7 Dec 2026). Only four runs exist so far, so this is a record of those runs, not a trend. The next step, running new RAG variants and comparing them here, has not been done.
 
+## Public demo logging
+
+The public test page (`/app/<tenant>/test`) logs each visit anonymously so the demo can be measured like a production app.
+
+- `src/lib/demoLog.ts` keeps one record per page session: source (`?src=` or `utm_source`, else the referrer host), device and browser type, every turn (caller text, reply, latency, refusal, booking, tools), booking outcome, client errors and duration. It is re-sent as it grows (after the first turn, 8 s after later turns, on New call, and with `sendBeacon` when the tab is hidden or closed).
+- After a call the visitor can tap quick feedback (booking done, wrong answer, speed, 1 to 5 rating), saved under the same session id.
+- `api/log.ts` (Vercel Function) validates and caps the payload (32 KB body, text caps), rate limits per IP (30/min, 300/day per instance) and stores one private Vercel Blob per session and per feedback. IPs are never stored, only a salted hash prefix.
+- `api/logs.ts` is a read-only export for the owner, behind `Authorization: Bearer $DEMO_LOG_ADMIN_KEY`.
+- `npm run logs:pull` downloads everything; `npm run logs:metrics` prints sessions by source, engagement, booking completion, refusal rate, wrong-answer reports, p50/p95 turn latency, rating and top errors. Visits opened with `?src=internal` are excluded from metrics.
+
+Env (Vercel): `BLOB_READ_WRITE_TOKEN` (set by connecting the Blob store), `DEMO_LOG_ADMIN_KEY`, `DEMO_LOG_IP_SALT`.
+
 ## Limitations
 
 - **270/270 is not accuracy.** It is a regression gate on self-written cases against the mock responder, as described above. The same is true of the 297/297 mock harness result in this commit.
