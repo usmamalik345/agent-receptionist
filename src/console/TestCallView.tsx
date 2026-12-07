@@ -5,6 +5,7 @@ import { getSpeechRecognition, speakText, stopSpeaking, type SpeechRecognitionLi
 import { brand, platform, tenantList, tenants, type TurnResult } from './engine'
 import { scenariosFor, type Scenario } from './scenarios'
 import { useConsole, type Turn } from './state'
+import { KnowledgeView } from './KnowledgeView'
 import { LiveKitCallButton } from './LiveKitCallButton'
 import { fmtMs, Inspector } from './ui'
 
@@ -49,6 +50,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
   const [active, setActive] = useState<string | null>(null)
   const [lastRun, setLastRun] = useState<Record<string, string>>({})
   const [text, setText] = useState('')
+  const [desk, setDesk] = useState<'call' | 'ask'>('call')
   const [voice, setVoice] = useState(false)
   const [listening, setListening] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -122,6 +124,12 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
   }
 
   return (
+    <div className="desk">
+      <div className="modes" role="tablist" aria-label="Business desk">
+        <button type="button" role="tab" aria-selected={desk === 'call'} onClick={() => setDesk('call')}>Test call</button>
+        <button type="button" role="tab" aria-selected={desk === 'ask'} onClick={() => setDesk('ask')}>Ask the receptionist</button>
+      </div>
+      {desk === 'ask' ? <KnowledgeView tenantId={tenantId} /> : (
     <div className="runner">
       <section className="sc" aria-label="Scenarios">
         <div className="th">Scenarios · {t.vertical}</div>
@@ -176,6 +184,8 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         </div>
       </section>
       <section className="side" aria-label="Inspector">{call ? <Inspector c={call} t={t} /> : <><div className="th">Inspector</div><p style={{ color: 'var(--t3)', margin: 0 }}>Booking slots, hand-offs, tools and safety checks for the current call appear here.</p></>}</section>
+    </div>
+      )}
     </div>
   )
 }

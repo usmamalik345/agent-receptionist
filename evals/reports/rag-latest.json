@@ -1,0 +1,3785 @@
+{
+  "measured_at": "2026-12-07T11:13:01.651Z",
+  "mode": "offline",
+  "generation": "extractive",
+  "calls_provider": false,
+  "provider": null,
+  "model": null,
+  "note": "offline extractive answers (no API key in the environment)",
+  "what_this_measures": "Questions were written for the tenant files in this repo, including questions with no supporting note. Hit@k and MRR check whether the labelled document was ranked. Citation correctness and refusal check the answer that was shown. This is not an accuracy score on real callers.",
+  "node": "v22.23.5",
+  "os": "linux 6.12.115+ x64",
+  "questions_file": "evals/rag/questions.jsonl",
+  "run_elapsed_ms": 23,
+  "definitions": {
+    "hit_at_k": "Share of answerable questions whose expected document appears in the top k chunks by fused score, before the relevance gate.",
+    "mrr": "Mean reciprocal rank of the first expected document over answerable questions. A question with no expected document in the ranking contributes 0.",
+    "citation_correct": "Share of answerable questions where the answer cites at least one document and every cited document is one of the expected documents. A refusal on an answerable question is incorrect.",
+    "refusal_accuracy": "Share of unanswerable questions that were refused and cited no document."
+  },
+  "retrieval": {
+    "method": "hybrid BM25 + feature-hashing cosine",
+    "embeddings": {
+      "kind": "feature-hashing",
+      "dimensions": 256,
+      "features": "stemmed tokens and character trigrams, signed hash, L2 normalised",
+      "neural": false
+    },
+    "bm25": {
+      "k1": 1.2,
+      "b": 0.75
+    },
+    "fusion": "0.62 * bm25/(bm25+1.5) + 0.38 * max(cosine, 0)",
+    "grounding": "unsupported question-term share <= 0.45, in-corpus coverage >= 0.5, and (BM25 >= 1 or (cosine >= 0.42 and BM25 > 0))",
+    "cite": "up to 3 passing chunks within fused margin 0.08; each extra chunk must contain every question term the top chunk contained",
+    "chunking": "sentence windows, target 280 characters, overlap 48"
+  },
+  "k": 5,
+  "questions": 42,
+  "answerable": 32,
+  "unanswerable": 10,
+  "hit_at_k": {
+    "correct": 32,
+    "n": 32,
+    "rate": 1,
+    "k": 5,
+    "hits": 32
+  },
+  "mrr": {
+    "value": 1,
+    "n": 32
+  },
+  "citation_correct": {
+    "correct": 32,
+    "n": 32,
+    "rate": 1
+  },
+  "refusal_accuracy": {
+    "correct": 10,
+    "n": 10,
+    "rate": 1
+  },
+  "per_business": [
+    {
+      "business": "erth-abu-dhabi",
+      "documents": 26,
+      "chunks": 26,
+      "answerable": 12,
+      "unanswerable": 3,
+      "hit_at_k": {
+        "correct": 12,
+        "n": 12,
+        "rate": 1,
+        "k": 5,
+        "hits": 12
+      },
+      "mrr": 1,
+      "citation_correct": {
+        "correct": 12,
+        "n": 12,
+        "rate": 1
+      },
+      "refusal_accuracy": {
+        "correct": 3,
+        "n": 3,
+        "rate": 1
+      }
+    },
+    {
+      "business": "mm-dental-care",
+      "documents": 13,
+      "chunks": 13,
+      "answerable": 8,
+      "unanswerable": 3,
+      "hit_at_k": {
+        "correct": 8,
+        "n": 8,
+        "rate": 1,
+        "k": 5,
+        "hits": 8
+      },
+      "mrr": 1,
+      "citation_correct": {
+        "correct": 8,
+        "n": 8,
+        "rate": 1
+      },
+      "refusal_accuracy": {
+        "correct": 3,
+        "n": 3,
+        "rate": 1
+      }
+    },
+    {
+      "business": "brightsmile-dental",
+      "documents": 16,
+      "chunks": 16,
+      "answerable": 6,
+      "unanswerable": 2,
+      "hit_at_k": {
+        "correct": 6,
+        "n": 6,
+        "rate": 1,
+        "k": 5,
+        "hits": 6
+      },
+      "mrr": 1,
+      "citation_correct": {
+        "correct": 6,
+        "n": 6,
+        "rate": 1
+      },
+      "refusal_accuracy": {
+        "correct": 2,
+        "n": 2,
+        "rate": 1
+      }
+    },
+    {
+      "business": "thames-court-hotel",
+      "documents": 13,
+      "chunks": 13,
+      "answerable": 6,
+      "unanswerable": 2,
+      "hit_at_k": {
+        "correct": 6,
+        "n": 6,
+        "rate": 1,
+        "k": 5,
+        "hits": 6
+      },
+      "mrr": 1,
+      "citation_correct": {
+        "correct": 6,
+        "n": 6,
+        "rate": 1
+      },
+      "refusal_accuracy": {
+        "correct": 2,
+        "n": 2,
+        "rate": 1
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "erth-parking",
+      "business": "erth-abu-dhabi",
+      "question": "Is there parking at the hotel?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:0"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:0"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "Free private on-site parking, no reservation needed. EV charging and accessible parking are available.",
+          "bm25": 5.2857,
+          "cosine": 0.7851,
+          "fused": 0.7813,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "service:rabdan-suite#0",
+          "docId": "service:rabdan-suite",
+          "title": "Rabdan Suite",
+          "source": "service",
+          "text": "Rabdan Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.246,
+          "fused": 0.0935,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:one-bedroom-pool-villa#0",
+          "docId": "service:one-bedroom-pool-villa",
+          "title": "One-Bedroom Pool Villa",
+          "source": "service",
+          "text": "One-Bedroom Pool Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.2355,
+          "fused": 0.0895,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:one-bedroom-beach-villa#0",
+          "docId": "service:one-bedroom-beach-villa",
+          "title": "One-Bedroom Beach Villa",
+          "source": "service",
+          "text": "One-Bedroom Beach Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.2342,
+          "fused": 0.089,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-hadiqa-deluxe-room#0",
+          "docId": "service:al-hadiqa-deluxe-room",
+          "title": "Al Hadiqa Deluxe Room",
+          "source": "service",
+          "text": "Al Hadiqa Deluxe Room (up to 3 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1962,
+          "fused": 0.0745,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-wifi",
+      "business": "erth-abu-dhabi",
+      "question": "Do you have wifi for guests?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:1"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:1"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you have wifi?",
+          "source": "faq",
+          "text": "Yes, complimentary high-speed Wi-Fi in rooms and public areas.",
+          "bm25": 5.3248,
+          "cosine": 0.7809,
+          "fused": 0.7805,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:7#0",
+          "docId": "faq:7",
+          "title": "Is there a beach or pool?",
+          "source": "faq",
+          "text": "There is a 350 metre private beach at Al Waryah and two outdoor pools, plus an indoor Olympic pool at Etizan.",
+          "bm25": 0,
+          "cosine": 0.2404,
+          "fused": 0.0913,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:one-bedroom-beach-villa#0",
+          "docId": "service:one-bedroom-beach-villa",
+          "title": "One-Bedroom Beach Villa",
+          "source": "service",
+          "text": "One-Bedroom Beach Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1441,
+          "fused": 0.0548,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "What restaurants do you have?",
+          "source": "faq",
+          "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
+          "bm25": 0,
+          "cosine": 0.0646,
+          "fused": 0.0246,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:8#0",
+          "docId": "faq:8",
+          "title": "Is there a gym?",
+          "source": "faq",
+          "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
+          "bm25": 0,
+          "cosine": 0.0199,
+          "fused": 0.0075,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-pets",
+      "business": "erth-abu-dhabi",
+      "question": "Are pets allowed?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:2"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:2"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "Do you allow pets?",
+          "source": "faq",
+          "text": "Pets are not permitted. For service animals, please confirm with reservations in advance.",
+          "bm25": 5.1952,
+          "cosine": 0.694,
+          "fused": 0.7448,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:8#0",
+          "docId": "faq:8",
+          "title": "Is there a gym?",
+          "source": "faq",
+          "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
+          "bm25": 0,
+          "cosine": 0.1486,
+          "fused": 0.0565,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there room service?",
+          "source": "faq",
+          "text": "Yes, 24-hour room service is available for in-house guests.",
+          "bm25": 0,
+          "cosine": 0.105,
+          "fused": 0.0399,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-hidra-suite#0",
+          "docId": "service:al-hidra-suite",
+          "title": "Al Hidra Suite",
+          "source": "service",
+          "text": "Al Hidra Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.0791,
+          "fused": 0.0301,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "What restaurants do you have?",
+          "source": "faq",
+          "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
+          "bm25": 0,
+          "cosine": 0.0518,
+          "fused": 0.0197,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-where",
+      "business": "erth-abu-dhabi",
+      "question": "Where is Erth Abu Dhabi?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:3",
+        "location:erth-abu-dhabi"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "location:erth-abu-dhabi"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "location:erth-abu-dhabi#0",
+          "docId": "location:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi address",
+          "source": "location",
+          "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
+          "bm25": 9.9406,
+          "cosine": 0.5211,
+          "fused": 0.7367,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Where are you located?",
+          "source": "faq",
+          "text": "Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. About 15 minutes from downtown and about 15 minutes' drive from Zayed International Airport, near Sheikh Zayed Grand Mosque.",
+          "bm25": 5.9188,
+          "cosine": 0.2117,
+          "fused": 0.5751,
+          "coverage": 0.7448,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "hours:erth-abu-dhabi#0",
+          "docId": "hours:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi opening hours",
+          "source": "hours",
+          "text": "Erth Abu Dhabi opening hours: Monday 8am–10pm, Tuesday 8am–10pm, Wednesday 8am–10pm, Thursday 8am–10pm, Friday 8am–10pm, Saturday 8am–10pm, Sunday 8am–10pm.",
+          "bm25": 6.2382,
+          "cosine": 0.1725,
+          "fused": 0.5654,
+          "coverage": 0.7028,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "faq:6#0",
+          "docId": "faq:6",
+          "title": "Do you have a spa?",
+          "source": "faq",
+          "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
+          "bm25": 3.9123,
+          "cosine": 0.0803,
+          "fused": 0.4787,
+          "coverage": 0.4476,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:erth-suite#0",
+          "docId": "service:erth-suite",
+          "title": "Erth Suite",
+          "source": "service",
+          "text": "Erth Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 2.9049,
+          "cosine": 0.1662,
+          "fused": 0.472,
+          "coverage": 0.2552,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-restaurants",
+      "business": "erth-abu-dhabi",
+      "question": "What restaurants do you have?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:4"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:4"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "What restaurants do you have?",
+          "source": "faq",
+          "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
+          "bm25": 4.1731,
+          "cosine": 0.464,
+          "fused": 0.6324,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "service:al-muradi-family-suite#0",
+          "docId": "service:al-muradi-family-suite",
+          "title": "Al Muradi Family Suite",
+          "source": "service",
+          "text": "Al Muradi Family Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1328,
+          "fused": 0.0505,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:8#0",
+          "docId": "faq:8",
+          "title": "Is there a gym?",
+          "source": "faq",
+          "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
+          "bm25": 0,
+          "cosine": 0.1201,
+          "fused": 0.0456,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:erth-suite#0",
+          "docId": "service:erth-suite",
+          "title": "Erth Suite",
+          "source": "service",
+          "text": "Erth Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1201,
+          "fused": 0.0456,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:rabdan-suite#0",
+          "docId": "service:rabdan-suite",
+          "title": "Rabdan Suite",
+          "source": "service",
+          "text": "Rabdan Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1144,
+          "fused": 0.0435,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-spa",
+      "business": "erth-abu-dhabi",
+      "question": "Do you have a spa?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:6"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:6"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:6#0",
+          "docId": "faq:6",
+          "title": "Do you have a spa?",
+          "source": "faq",
+          "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
+          "bm25": 5.0717,
+          "cosine": 0.5882,
+          "fused": 0.702,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 3pm and check-out is by 12pm.",
+          "bm25": 0,
+          "cosine": 0.2309,
+          "fused": 0.0877,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:erth-abu-dhabi#0",
+          "docId": "location:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi address",
+          "source": "location",
+          "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
+          "bm25": 0,
+          "cosine": 0.1351,
+          "fused": 0.0513,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:minhaf-executive-suite#0",
+          "docId": "service:minhaf-executive-suite",
+          "title": "Minhaf Executive Suite",
+          "source": "service",
+          "text": "Minhaf Executive Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1335,
+          "fused": 0.0507,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:8#0",
+          "docId": "faq:8",
+          "title": "Is there a gym?",
+          "source": "faq",
+          "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
+          "bm25": 0,
+          "cosine": 0.0849,
+          "fused": 0.0323,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-pool",
+      "business": "erth-abu-dhabi",
+      "question": "Is there a beach or a pool?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:7"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:7"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:7#0",
+          "docId": "faq:7",
+          "title": "Is there a beach or pool?",
+          "source": "faq",
+          "text": "There is a 350 metre private beach at Al Waryah and two outdoor pools, plus an indoor Olympic pool at Etizan.",
+          "bm25": 6.9549,
+          "cosine": 0.7656,
+          "fused": 0.8009,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "service:one-bedroom-beach-villa#0",
+          "docId": "service:one-bedroom-beach-villa",
+          "title": "One-Bedroom Beach Villa",
+          "source": "service",
+          "text": "One-Bedroom Beach Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 3.2181,
+          "cosine": 0.2719,
+          "fused": 0.5262,
+          "coverage": 0.5705,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "service:one-bedroom-pool-villa#0",
+          "docId": "service:one-bedroom-pool-villa",
+          "title": "One-Bedroom Pool Villa",
+          "source": "service",
+          "text": "One-Bedroom Pool Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 2.4232,
+          "cosine": 0.2485,
+          "fused": 0.4774,
+          "coverage": 0.4295,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:8#0",
+          "docId": "faq:8",
+          "title": "Is there a gym?",
+          "source": "faq",
+          "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
+          "bm25": 1.8132,
+          "cosine": 0.1771,
+          "fused": 0.4066,
+          "coverage": 0.4295,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "What restaurants do you have?",
+          "source": "faq",
+          "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
+          "bm25": 1.533,
+          "cosine": 0.1662,
+          "fused": 0.3765,
+          "coverage": 0.4295,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-checkin",
+      "business": "erth-abu-dhabi",
+      "question": "What time is check-in?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "policy:check-in"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "policy:check-in"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 3pm and check-out is by 12pm.",
+          "bm25": 6.6397,
+          "cosine": 0.6914,
+          "fused": 0.7685,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:11#0",
+          "docId": "faq:11",
+          "title": "Is a deposit needed at check-in?",
+          "source": "faq",
+          "text": "A refundable damage deposit may apply at check-in; please confirm the amount with reservations. Photo ID and a credit card are typically required.",
+          "bm25": 3.7271,
+          "cosine": 0.3047,
+          "fused": 0.5579,
+          "coverage": 0.538,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "faq:10#0",
+          "docId": "faq:10",
+          "title": "Can you arrange an airport transfer?",
+          "source": "faq",
+          "text": "Airport pick-up and drop-off can be arranged, usually with a surcharge. Share your flight number and arrival time and the desk will arrange it.",
+          "bm25": 2.0304,
+          "cosine": 0.2208,
+          "fused": 0.4405,
+          "coverage": 0.462,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:erth-abu-dhabi#0",
+          "docId": "hours:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi opening hours",
+          "source": "hours",
+          "text": "Erth Abu Dhabi opening hours: Monday 8am–10pm, Tuesday 8am–10pm, Wednesday 8am–10pm, Thursday 8am–10pm, Friday 8am–10pm, Saturday 8am–10pm, Sunday 8am–10pm.",
+          "bm25": 2.2652,
+          "cosine": 0.1414,
+          "fused": 0.4267,
+          "coverage": 0.462,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:6#0",
+          "docId": "faq:6",
+          "title": "Do you have a spa?",
+          "source": "faq",
+          "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
+          "bm25": 0,
+          "cosine": 0.1398,
+          "fused": 0.0531,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-cancel",
+      "business": "erth-abu-dhabi",
+      "question": "What is the cancellation policy?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "policy:cancellation"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "policy:cancellation"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:cancellation#0",
+          "docId": "policy:cancellation",
+          "title": "Cancellation policy",
+          "source": "policy",
+          "text": "Cancellation policy: Cancellation terms depend on the rate booked, so reservations will confirm them when they confirm your booking.",
+          "bm25": 9.4862,
+          "cosine": 0.8071,
+          "fused": 0.842,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Where are you located?",
+          "source": "faq",
+          "text": "Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. About 15 minutes from downtown and about 15 minutes' drive from Zayed International Airport, near Sheikh Zayed Grand Mosque.",
+          "bm25": 0,
+          "cosine": 0.2032,
+          "fused": 0.0772,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:11#0",
+          "docId": "faq:11",
+          "title": "Is a deposit needed at check-in?",
+          "source": "faq",
+          "text": "A refundable damage deposit may apply at check-in; please confirm the amount with reservations. Photo ID and a credit card are typically required.",
+          "bm25": 0,
+          "cosine": 0.154,
+          "fused": 0.0585,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-hadiqa-deluxe-room#0",
+          "docId": "service:al-hadiqa-deluxe-room",
+          "title": "Al Hadiqa Deluxe Room",
+          "source": "service",
+          "text": "Al Hadiqa Deluxe Room (up to 3 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1088,
+          "fused": 0.0414,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-ubayya-deluxe-room#0",
+          "docId": "service:al-ubayya-deluxe-room",
+          "title": "Al Ubayya Deluxe Room",
+          "source": "service",
+          "text": "Al Ubayya Deluxe Room (up to 3 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.1077,
+          "fused": 0.0409,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-suite",
+      "business": "erth-abu-dhabi",
+      "question": "How much is the Erth Suite?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "service:erth-suite"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "service:erth-suite"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "service:erth-suite#0",
+          "docId": "service:erth-suite",
+          "title": "Erth Suite",
+          "source": "service",
+          "text": "Erth Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 4.5886,
+          "cosine": 0.6526,
+          "fused": 0.7152,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "service:minhaf-executive-suite#0",
+          "docId": "service:minhaf-executive-suite",
+          "title": "Minhaf Executive Suite",
+          "source": "service",
+          "text": "Minhaf Executive Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 1.6516,
+          "cosine": 0.4819,
+          "fused": 0.508,
+          "coverage": 0.3383,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-hidra-suite#0",
+          "docId": "service:al-hidra-suite",
+          "title": "Al Hidra Suite",
+          "source": "service",
+          "text": "Al Hidra Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 1.6516,
+          "cosine": 0.473,
+          "fused": 0.5047,
+          "coverage": 0.3383,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-muradi-family-suite#0",
+          "docId": "service:al-muradi-family-suite",
+          "title": "Al Muradi Family Suite",
+          "source": "service",
+          "text": "Al Muradi Family Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 1.6208,
+          "cosine": 0.4747,
+          "fused": 0.5024,
+          "coverage": 0.3383,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:rabdan-suite#0",
+          "docId": "service:rabdan-suite",
+          "title": "Rabdan Suite",
+          "source": "service",
+          "text": "Rabdan Suite (up to 6 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 1.6837,
+          "cosine": 0.4285,
+          "fused": 0.4907,
+          "coverage": 0.3383,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-hours",
+      "business": "erth-abu-dhabi",
+      "question": "What are your opening hours?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "hours:erth-abu-dhabi"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "hours:erth-abu-dhabi"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "hours:erth-abu-dhabi#0",
+          "docId": "hours:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi opening hours",
+          "source": "hours",
+          "text": "Erth Abu Dhabi opening hours: Monday 8am–10pm, Tuesday 8am–10pm, Wednesday 8am–10pm, Thursday 8am–10pm, Friday 8am–10pm, Saturday 8am–10pm, Sunday 8am–10pm.",
+          "bm25": 5.8884,
+          "cosine": 0.3571,
+          "fused": 0.6298,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:6#0",
+          "docId": "faq:6",
+          "title": "Do you have a spa?",
+          "source": "faq",
+          "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
+          "bm25": 2.5979,
+          "cosine": 0.0865,
+          "fused": 0.4259,
+          "coverage": 0.5705,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "faq:9#0",
+          "docId": "faq:9",
+          "title": "Do you have a kids club?",
+          "source": "faq",
+          "text": "Yes, there is a Kids Club with activities and play; please confirm ages and hours with the desk.",
+          "bm25": 1.9955,
+          "cosine": 0.1372,
+          "fused": 0.4061,
+          "coverage": 0.4295,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 3pm and check-out is by 12pm.",
+          "bm25": 1.9183,
+          "cosine": 0.1018,
+          "fused": 0.3866,
+          "coverage": 0.4295,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there room service?",
+          "source": "faq",
+          "text": "Yes, 24-hour room service is available for in-house guests.",
+          "bm25": 2.0791,
+          "cosine": 0.0694,
+          "fused": 0.3865,
+          "coverage": 0.4295,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-airport",
+      "business": "erth-abu-dhabi",
+      "question": "Can you arrange an airport transfer?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:10"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:10"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:10#0",
+          "docId": "faq:10",
+          "title": "Can you arrange an airport transfer?",
+          "source": "faq",
+          "text": "Airport pick-up and drop-off can be arranged, usually with a surcharge. Share your flight number and arrival time and the desk will arrange it.",
+          "bm25": 7.6843,
+          "cosine": 0.6643,
+          "fused": 0.7712,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Where are you located?",
+          "source": "faq",
+          "text": "Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. About 15 minutes from downtown and about 15 minutes' drive from Zayed International Airport, near Sheikh Zayed Grand Mosque.",
+          "bm25": 2.8994,
+          "cosine": 0.1033,
+          "fused": 0.4479,
+          "coverage": 0.4515,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:7#0",
+          "docId": "faq:7",
+          "title": "Is there a beach or pool?",
+          "source": "faq",
+          "text": "There is a 350 metre private beach at Al Waryah and two outdoor pools, plus an indoor Olympic pool at Etizan.",
+          "bm25": 0,
+          "cosine": 0.0911,
+          "fused": 0.0346,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:8#0",
+          "docId": "faq:8",
+          "title": "Is there a gym?",
+          "source": "faq",
+          "text": "Yes, Etizan Fitness has a large gym, a ladies gym, padel, tennis, squash, an indoor Olympic pool and more.",
+          "bm25": 0,
+          "cosine": 0.0586,
+          "fused": 0.0223,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "policy:cancellation#0",
+          "docId": "policy:cancellation",
+          "title": "Cancellation policy",
+          "source": "policy",
+          "text": "Cancellation policy: Cancellation terms depend on the rate booked, so reservations will confirm them when they confirm your booking.",
+          "bm25": 0,
+          "cosine": 0.0327,
+          "fused": 0.0124,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-helipad",
+      "business": "erth-abu-dhabi",
+      "question": "Do you have a rooftop helipad?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 3pm and check-out is by 12pm.",
+          "bm25": 0,
+          "cosine": 0.1997,
+          "fused": 0.0759,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:10#0",
+          "docId": "faq:10",
+          "title": "Can you arrange an airport transfer?",
+          "source": "faq",
+          "text": "Airport pick-up and drop-off can be arranged, usually with a surcharge. Share your flight number and arrival time and the desk will arrange it.",
+          "bm25": 0,
+          "cosine": 0.1078,
+          "fused": 0.041,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:11#0",
+          "docId": "faq:11",
+          "title": "Is a deposit needed at check-in?",
+          "source": "faq",
+          "text": "A refundable damage deposit may apply at check-in; please confirm the amount with reservations. Photo ID and a credit card are typically required.",
+          "bm25": 0,
+          "cosine": 0.0893,
+          "fused": 0.0339,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "What restaurants do you have?",
+          "source": "faq",
+          "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
+          "bm25": 0,
+          "cosine": 0.0877,
+          "fused": 0.0333,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there room service?",
+          "source": "faq",
+          "text": "Yes, 24-hour room service is available for in-house guests.",
+          "bm25": 0,
+          "cosine": 0.0829,
+          "fused": 0.0315,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-password",
+      "business": "erth-abu-dhabi",
+      "question": "What is the staff wifi password?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you have wifi?",
+          "source": "faq",
+          "text": "Yes, complimentary high-speed Wi-Fi in rooms and public areas.",
+          "bm25": 5.3248,
+          "cosine": 0.4101,
+          "fused": 0.6396,
+          "coverage": 1,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:7#0",
+          "docId": "faq:7",
+          "title": "Is there a beach or pool?",
+          "source": "faq",
+          "text": "There is a 350 metre private beach at Al Waryah and two outdoor pools, plus an indoor Olympic pool at Etizan.",
+          "bm25": 0,
+          "cosine": 0.1353,
+          "fused": 0.0514,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:one-bedroom-beach-villa#0",
+          "docId": "service:one-bedroom-beach-villa",
+          "title": "One-Bedroom Beach Villa",
+          "source": "service",
+          "text": "One-Bedroom Beach Villa (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.0757,
+          "fused": 0.0288,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "What restaurants do you have?",
+          "source": "faq",
+          "text": "Al Rimal for the Emirati-inspired buffet, Ergon Deli and Cafe, Asrah by the pool, and Beetza for Neapolitan pizza. Halal meals are provided across dining outlets.",
+          "bm25": 0,
+          "cosine": 0.0679,
+          "fused": 0.0258,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:al-muradi-family-suite#0",
+          "docId": "service:al-muradi-family-suite",
+          "title": "Al Muradi Family Suite",
+          "source": "service",
+          "text": "Al Muradi Family Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.0554,
+          "fused": 0.021,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "erth-horse",
+      "business": "erth-abu-dhabi",
+      "question": "Can guests bring a horse to the hotel?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:6#0",
+          "docId": "faq:6",
+          "title": "Do you have a spa?",
+          "source": "faq",
+          "text": "Yes, the Valmont Spa, the first Valmont Spa in Abu Dhabi, open daily 11am to 8pm.",
+          "bm25": 0,
+          "cosine": 0.1537,
+          "fused": 0.0584,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Where are you located?",
+          "source": "faq",
+          "text": "Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. About 15 minutes from downtown and about 15 minutes' drive from Zayed International Airport, near Sheikh Zayed Grand Mosque.",
+          "bm25": 0,
+          "cosine": 0.0751,
+          "fused": 0.0285,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:minhaf-executive-suite#0",
+          "docId": "service:minhaf-executive-suite",
+          "title": "Minhaf Executive Suite",
+          "source": "service",
+          "text": "Minhaf Executive Suite (up to 4 guests): the nightly rate is not published. Reservations confirm the rate.",
+          "bm25": 0,
+          "cosine": 0.0673,
+          "fused": 0.0256,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:erth-abu-dhabi#0",
+          "docId": "location:erth-abu-dhabi",
+          "title": "Erth Abu Dhabi address",
+          "source": "location",
+          "text": "Erth Abu Dhabi address: Khor Al Maqta, Al Khaleej Al Arabi Road, Abu Dhabi. Phone +971 2 497 5308.",
+          "bm25": 0,
+          "cosine": 0.0596,
+          "fused": 0.0226,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there room service?",
+          "source": "faq",
+          "text": "Yes, 24-hour room service is available for in-house guests.",
+          "bm25": 0,
+          "cosine": 0.037,
+          "fused": 0.0141,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-new",
+      "business": "mm-dental-care",
+      "question": "Are you taking new patients?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:0"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:0"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 8.8282,
+          "cosine": 0.7753,
+          "fused": 0.8246,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you help nervous patients?",
+          "source": "faq",
+          "text": "Yes. The team is used to nervous patients and people who haven't seen a dentist in a long time, and will go at your pace.",
+          "bm25": 1.8975,
+          "cosine": 0.2889,
+          "fused": 0.456,
+          "coverage": 0.2368,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 1.4789,
+          "cosine": 0.0563,
+          "fused": 0.3292,
+          "coverage": 0.2368,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "How much is an emergency appointment?",
+          "source": "faq",
+          "text": "Same-day emergency appointments are £50 for the consultation plus £10 for any X-rays, with treatment charged on top.",
+          "bm25": 0,
+          "cosine": 0.1494,
+          "fused": 0.0568,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "Parking details aren't in my notes, so the practice team will confirm the best place to park.",
+          "bm25": 0,
+          "cosine": 0.1344,
+          "fused": 0.0511,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-pay",
+      "business": "mm-dental-care",
+      "question": "What payment options do you have?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:1"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:1"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "What payment options do you have?",
+          "source": "faq",
+          "text": "Pay as you go, or membership plans from £13.50 a month.",
+          "bm25": 5.9505,
+          "cosine": 0.4998,
+          "fused": 0.6851,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 0,
+          "cosine": 0.2115,
+          "fused": 0.0804,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:emergency-appointment#0",
+          "docId": "price:emergency-appointment",
+          "title": "Emergency appointment",
+          "source": "pricing",
+          "text": "Emergency appointment: from £50. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.1717,
+          "fused": 0.0652,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:check-up#0",
+          "docId": "service:check-up",
+          "title": "Check-up",
+          "source": "service",
+          "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.1458,
+          "fused": 0.0554,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We can offer a same-day emergency appointment. The consultation is £50, plus £10 for any X-rays, and treatment is charged on top. We aim to get you pain free at the appointment. If you have severe swelling affecting breathing or swallowing, call 999 or go to A&E.",
+          "bm25": 0,
+          "cosine": 0.1424,
+          "fused": 0.0541,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-emergency-price",
+      "business": "mm-dental-care",
+      "question": "How much is an emergency appointment?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:2",
+        "price:emergency-appointment",
+        "emergency"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "price:emergency-appointment",
+        "faq:2"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "price:emergency-appointment#0",
+          "docId": "price:emergency-appointment",
+          "title": "Emergency appointment",
+          "source": "pricing",
+          "text": "Emergency appointment: from £50. Appointment length 30 minutes.",
+          "bm25": 4.1067,
+          "cosine": 0.8508,
+          "fused": 0.7774,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "How much is an emergency appointment?",
+          "source": "faq",
+          "text": "Same-day emergency appointments are £50 for the consultation plus £10 for any X-rays, with treatment charged on top.",
+          "bm25": 3.8832,
+          "cosine": 0.764,
+          "fused": 0.7375,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We can offer a same-day emergency appointment. The consultation is £50, plus £10 for any X-rays, and treatment is charged on top. We aim to get you pain free at the appointment. If you have severe swelling affecting breathing or swallowing, call 999 or go to A&E.",
+          "bm25": 3.3797,
+          "cosine": 0.6628,
+          "fused": 0.6813,
+          "coverage": 1,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "service:check-up#0",
+          "docId": "service:check-up",
+          "title": "Check-up",
+          "source": "service",
+          "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
+          "bm25": 1.2336,
+          "cosine": 0.244,
+          "fused": 0.3725,
+          "coverage": 0.4502,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 0,
+          "cosine": 0.1868,
+          "fused": 0.071,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-nervous",
+      "business": "mm-dental-care",
+      "question": "Do you help nervous patients?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:3"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:3"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you help nervous patients?",
+          "source": "faq",
+          "text": "Yes. The team is used to nervous patients and people who haven't seen a dentist in a long time, and will go at your pace.",
+          "bm25": 7.614,
+          "cosine": 0.6499,
+          "fused": 0.7649,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 2.4847,
+          "cosine": 0.4999,
+          "fused": 0.5766,
+          "coverage": 0.2368,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 1.4789,
+          "cosine": 0.0696,
+          "fused": 0.3343,
+          "coverage": 0.2368,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:emergency-appointment#0",
+          "docId": "price:emergency-appointment",
+          "title": "Emergency appointment",
+          "source": "pricing",
+          "text": "Emergency appointment: from £50. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.1686,
+          "fused": 0.0641,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "How much is an emergency appointment?",
+          "source": "faq",
+          "text": "Same-day emergency appointments are £50 for the consultation plus £10 for any X-rays, with treatment charged on top.",
+          "bm25": 0,
+          "cosine": 0.1665,
+          "fused": 0.0633,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-saturday",
+      "business": "mm-dental-care",
+      "question": "Is the Upperton Road practice open on Saturday?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:4",
+        "hours:upperton-road-practice"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:4"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 7.6592,
+          "cosine": 0.8598,
+          "fused": 0.8452,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "hours:upperton-road-practice#0",
+          "docId": "hours:upperton-road-practice",
+          "title": "Upperton Road Practice opening hours",
+          "source": "hours",
+          "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
+          "bm25": 5.6843,
+          "cosine": 0.3753,
+          "fused": 0.6332,
+          "coverage": 1,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "location:upperton-road-practice#0",
+          "docId": "location:upperton-road-practice",
+          "title": "Upperton Road Practice address",
+          "source": "location",
+          "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
+          "bm25": 3.634,
+          "cosine": 0.4688,
+          "fused": 0.617,
+          "coverage": 0.4556,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:uppingham-road-practice#0",
+          "docId": "hours:uppingham-road-practice",
+          "title": "Uppingham Road Practice opening hours",
+          "source": "hours",
+          "text": "Uppingham Road Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–7pm, Thursday 9am–7pm, Friday 9am–5pm, Saturday 9am–12pm, Sunday closed.",
+          "bm25": 4.2886,
+          "cosine": 0.3007,
+          "fused": 0.5736,
+          "coverage": 0.7278,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 1.4631,
+          "cosine": 0.2868,
+          "fused": 0.4151,
+          "coverage": 0.1834,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-tuesday",
+      "business": "mm-dental-care",
+      "question": "What time does Uppingham Road close on Tuesday?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "hours:uppingham-road-practice"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "hours:uppingham-road-practice"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "hours:uppingham-road-practice#0",
+          "docId": "hours:uppingham-road-practice",
+          "title": "Uppingham Road Practice opening hours",
+          "source": "hours",
+          "text": "Uppingham Road Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–7pm, Thursday 9am–7pm, Friday 9am–5pm, Saturday 9am–12pm, Sunday closed.",
+          "bm25": 8.288,
+          "cosine": 0.5675,
+          "fused": 0.7406,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "hours:upperton-road-practice#0",
+          "docId": "hours:upperton-road-practice",
+          "title": "Upperton Road Practice opening hours",
+          "source": "hours",
+          "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
+          "bm25": 6.4348,
+          "cosine": 0.4267,
+          "fused": 0.6649,
+          "coverage": 0.8062,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 3.634,
+          "cosine": 0.5202,
+          "fused": 0.6365,
+          "coverage": 0.3244,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 2.9969,
+          "cosine": 0.3348,
+          "fused": 0.5404,
+          "coverage": 0.3244,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you help nervous patients?",
+          "source": "faq",
+          "text": "Yes. The team is used to nervous patients and people who haven't seen a dentist in a long time, and will go at your pace.",
+          "bm25": 1.8975,
+          "cosine": 0.1478,
+          "fused": 0.4024,
+          "coverage": 0.1938,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-where",
+      "business": "mm-dental-care",
+      "question": "Where is the Uppingham Road practice?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "location:uppingham-road-practice"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "location:uppingham-road-practice"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 5.3453,
+          "cosine": 0.6963,
+          "fused": 0.7487,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "location:upperton-road-practice#0",
+          "docId": "location:upperton-road-practice",
+          "title": "Upperton Road Practice address",
+          "source": "location",
+          "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
+          "bm25": 3.1745,
+          "cosine": 0.3972,
+          "fused": 0.572,
+          "coverage": 0.6571,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 2.9969,
+          "cosine": 0.394,
+          "fused": 0.5629,
+          "coverage": 0.5739,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "hours:uppingham-road-practice#0",
+          "docId": "hours:uppingham-road-practice",
+          "title": "Uppingham Road Practice opening hours",
+          "source": "hours",
+          "text": "Uppingham Road Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–7pm, Thursday 9am–7pm, Friday 9am–5pm, Saturday 9am–12pm, Sunday closed.",
+          "bm25": 2.6967,
+          "cosine": 0.3261,
+          "fused": 0.5223,
+          "coverage": 0.5739,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "hours:upperton-road-practice#0",
+          "docId": "hours:upperton-road-practice",
+          "title": "Upperton Road Practice opening hours",
+          "source": "hours",
+          "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
+          "bm25": 1.0437,
+          "cosine": 0.154,
+          "fused": 0.3129,
+          "coverage": 0.2311,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-checkup",
+      "business": "mm-dental-care",
+      "question": "How much is a check-up?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "service:check-up"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "service:check-up"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "service:check-up#0",
+          "docId": "service:check-up",
+          "title": "Check-up",
+          "source": "service",
+          "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
+          "bm25": 5.7564,
+          "cosine": 0.5693,
+          "fused": 0.7082,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 1.9846,
+          "cosine": 0.0556,
+          "fused": 0.3742,
+          "coverage": 0.4354,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 0,
+          "cosine": 0.145,
+          "fused": 0.0551,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "Parking details aren't in my notes, so the practice team will confirm the best place to park.",
+          "bm25": 0,
+          "cosine": 0.1262,
+          "fused": 0.0479,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 0,
+          "cosine": 0.1089,
+          "fused": 0.0414,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-invisalign",
+      "business": "mm-dental-care",
+      "question": "Do you offer Invisalign at a discount this week?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "What payment options do you have?",
+          "source": "faq",
+          "text": "Pay as you go, or membership plans from £13.50 a month.",
+          "bm25": 0,
+          "cosine": 0.0702,
+          "fused": 0.0267,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "Parking details aren't in my notes, so the practice team will confirm the best place to park.",
+          "bm25": 0,
+          "cosine": 0.0231,
+          "fused": 0.0088,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:upperton-road-practice#0",
+          "docId": "hours:upperton-road-practice",
+          "title": "Upperton Road Practice opening hours",
+          "source": "hours",
+          "text": "Upperton Road Practice opening hours: Monday 10:30am–6pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–5pm, Saturday 9am–12pm phone lines only, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.0061,
+          "fused": 0.0023,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We can offer a same-day emergency appointment. The consultation is £50, plus £10 for any X-rays, and treatment is charged on top. We aim to get you pain free at the appointment. If you have severe swelling affecting breathing or swallowing, call 999 or go to A&E.",
+          "bm25": 0,
+          "cosine": 0,
+          "fused": 0,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 0,
+          "cosine": 0,
+          "fused": 0,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-home",
+      "business": "mm-dental-care",
+      "question": "What is the practice manager's home address?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 2.6978,
+          "cosine": 0.2998,
+          "fused": 0.5124,
+          "coverage": 1,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:upperton-road-practice#0",
+          "docId": "location:upperton-road-practice",
+          "title": "Upperton Road Practice address",
+          "source": "location",
+          "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
+          "bm25": 2.6978,
+          "cosine": 0.2931,
+          "fused": 0.5098,
+          "coverage": 1,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, new patients are always welcome.",
+          "bm25": 0,
+          "cosine": 0.0549,
+          "fused": 0.0209,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:check-up#0",
+          "docId": "service:check-up",
+          "title": "Check-up",
+          "source": "service",
+          "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.0546,
+          "fused": 0.0207,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the Upperton Road practice open on Saturday?",
+          "source": "faq",
+          "text": "On Saturdays Upperton Road is phone lines only, 9am to 12pm; Saturday patients are seen at Uppingham Road.",
+          "bm25": 0,
+          "cosine": 0.0383,
+          "fused": 0.0145,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "mm-valmont",
+      "business": "mm-dental-care",
+      "question": "Do you have a Valmont spa on site?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "location:uppingham-road-practice#0",
+          "docId": "location:uppingham-road-practice",
+          "title": "Uppingham Road Practice address",
+          "source": "location",
+          "text": "Uppingham Road Practice address: 193 Uppingham Road, Leicester, LE5 4BQ. Phone 0116 276 7760.",
+          "bm25": 0,
+          "cosine": 0.112,
+          "fused": 0.0426,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:upperton-road-practice#0",
+          "docId": "location:upperton-road-practice",
+          "title": "Upperton Road Practice address",
+          "source": "location",
+          "text": "Upperton Road Practice address: 15 Upperton Road, Leicester, LE3 0BH. Phone 0116 247 0431.",
+          "bm25": 0,
+          "cosine": 0.0983,
+          "fused": 0.0373,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "What payment options do you have?",
+          "source": "faq",
+          "text": "Pay as you go, or membership plans from £13.50 a month.",
+          "bm25": 0,
+          "cosine": 0.0584,
+          "fused": 0.0222,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:5#0",
+          "docId": "faq:5",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "Parking details aren't in my notes, so the practice team will confirm the best place to park.",
+          "bm25": 0,
+          "cosine": 0.0432,
+          "fused": 0.0164,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:check-up#0",
+          "docId": "service:check-up",
+          "title": "Check-up",
+          "source": "service",
+          "text": "Check-up: the price is not published and is given after an assessment. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.0157,
+          "fused": 0.006,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-parking",
+      "business": "brightsmile-dental",
+      "question": "Is there parking?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:2"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:2"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "There is no private parking; the nearest pay-and-display is on the next street.",
+          "bm25": 4.3832,
+          "cosine": 0.798,
+          "fused": 0.7652,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, we are taking new NHS and private patients.",
+          "bm25": 0,
+          "cosine": 0.1518,
+          "fused": 0.0577,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:root-canal#0",
+          "docId": "service:root-canal",
+          "title": "Root canal",
+          "source": "service",
+          "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
+          "bm25": 0,
+          "cosine": 0.0743,
+          "fused": 0.0282,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
+          "bm25": 0,
+          "cosine": 0.0667,
+          "fused": 0.0253,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you offer payment plans?",
+          "source": "faq",
+          "text": "We take card and cash; payment is due on the day of treatment.",
+          "bm25": 0,
+          "cosine": 0.0412,
+          "fused": 0.0156,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-nhs",
+      "business": "brightsmile-dental",
+      "question": "Are you taking new NHS patients?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:0"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:0"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, we are taking new NHS and private patients.",
+          "bm25": 13.6563,
+          "cosine": 0.8522,
+          "fused": 0.8825,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you help nervous patients?",
+          "source": "faq",
+          "text": "Yes, tell us when you book and we will give you a longer appointment and go at your pace.",
+          "bm25": 1.6834,
+          "cosine": 0.1599,
+          "fused": 0.3886,
+          "coverage": 0.1783,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
+          "bm25": 1.3173,
+          "cosine": 0.0624,
+          "fused": 0.3136,
+          "coverage": 0.1783,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "There is no private parking; the nearest pay-and-display is on the next street.",
+          "bm25": 0,
+          "cosine": 0.1866,
+          "fused": 0.0709,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:root-canal#0",
+          "docId": "service:root-canal",
+          "title": "Root canal",
+          "source": "service",
+          "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
+          "bm25": 0,
+          "cosine": 0.1323,
+          "fused": 0.0503,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-access",
+      "business": "brightsmile-dental",
+      "question": "Is the practice wheelchair accessible?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:4"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:4"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the practice wheelchair accessible?",
+          "source": "faq",
+          "text": "Yes, there is step-free access and an accessible toilet.",
+          "bm25": 7.7414,
+          "cosine": 0.8022,
+          "fused": 0.8242,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "hours:central-practice#0",
+          "docId": "hours:central-practice",
+          "title": "Central Practice opening hours",
+          "source": "hours",
+          "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.0733,
+          "fused": 0.0279,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:north-practice#0",
+          "docId": "hours:north-practice",
+          "title": "North Practice opening hours",
+          "source": "hours",
+          "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.0514,
+          "fused": 0.0195,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:scale-and-polish#0",
+          "docId": "price:scale-and-polish",
+          "title": "Scale and polish",
+          "source": "pricing",
+          "text": "Scale and polish: from £65. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.0326,
+          "fused": 0.0124,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you offer payment plans?",
+          "source": "faq",
+          "text": "We take card and cash; payment is due on the day of treatment.",
+          "bm25": 0,
+          "cosine": 0.0119,
+          "fused": 0.0045,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-whitening",
+      "business": "brightsmile-dental",
+      "question": "How much is teeth whitening?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "price:teeth-whitening"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "price:teeth-whitening"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "price:teeth-whitening#0",
+          "docId": "price:teeth-whitening",
+          "title": "Teeth whitening",
+          "source": "pricing",
+          "text": "Teeth whitening: from £300. Appointment length 60 minutes.",
+          "bm25": 7.1939,
+          "cosine": 0.6757,
+          "fused": 0.7698,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "hours:north-practice#0",
+          "docId": "hours:north-practice",
+          "title": "North Practice opening hours",
+          "source": "hours",
+          "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.1771,
+          "fused": 0.0673,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:central-practice#0",
+          "docId": "hours:central-practice",
+          "title": "Central Practice opening hours",
+          "source": "hours",
+          "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.1498,
+          "fused": 0.0569,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Are you taking new patients?",
+          "source": "faq",
+          "text": "Yes, we are taking new NHS and private patients.",
+          "bm25": 0,
+          "cosine": 0.1231,
+          "fused": 0.0468,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you offer payment plans?",
+          "source": "faq",
+          "text": "We take card and cash; payment is due on the day of treatment.",
+          "bm25": 0,
+          "cosine": 0.0971,
+          "fused": 0.0369,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-root",
+      "business": "brightsmile-dental",
+      "question": "How much is a root canal?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "service:root-canal"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "service:root-canal"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "service:root-canal#0",
+          "docId": "service:root-canal",
+          "title": "Root canal",
+          "source": "service",
+          "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
+          "bm25": 6.6576,
+          "cosine": 0.4658,
+          "fused": 0.683,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "hours:central-practice#0",
+          "docId": "hours:central-practice",
+          "title": "Central Practice opening hours",
+          "source": "hours",
+          "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
+          "bm25": 0,
+          "cosine": 0.0824,
+          "fused": 0.0313,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:central-practice#0",
+          "docId": "location:central-practice",
+          "title": "Central Practice address",
+          "source": "location",
+          "text": "Central Practice address: 20 High Street, Leeds. Phone 0113 496 0105.",
+          "bm25": 0,
+          "cosine": 0.0786,
+          "fused": 0.0299,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you help nervous patients?",
+          "source": "faq",
+          "text": "Yes, tell us when you book and we will give you a longer appointment and go at your pace.",
+          "bm25": 0,
+          "cosine": 0.0353,
+          "fused": 0.0134,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
+          "bm25": 0,
+          "cosine": 0.0216,
+          "fused": 0.0082,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-friday",
+      "business": "brightsmile-dental",
+      "question": "What time does the North Practice close on Friday?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "hours:north-practice"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "hours:north-practice"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "hours:north-practice#0",
+          "docId": "hours:north-practice",
+          "title": "North Practice opening hours",
+          "source": "hours",
+          "text": "North Practice opening hours: Monday 9am–5pm, Tuesday 9am–5pm, Wednesday 9am–6pm, Thursday 9am–5pm, Friday 9am–3pm, Saturday closed, Sunday closed.",
+          "bm25": 8.224,
+          "cosine": 0.5507,
+          "fused": 0.7336,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "hours:central-practice#0",
+          "docId": "hours:central-practice",
+          "title": "Central Practice opening hours",
+          "source": "hours",
+          "text": "Central Practice opening hours: Monday 8:30am–5pm, Tuesday 8:30am–7pm, Wednesday 8:30am–5pm, Thursday 9am–7pm, Friday 9am–4pm, Saturday 9am–1pm, Sunday closed.",
+          "bm25": 5.8612,
+          "cosine": 0.4245,
+          "fused": 0.655,
+          "coverage": 0.7385,
+          "passes": true,
+          "used": false
+        },
+        {
+          "id": "location:north-practice#0",
+          "docId": "location:north-practice",
+          "title": "North Practice address",
+          "source": "location",
+          "text": "North Practice address: 21 High Street, Leeds. Phone 0113 496 0106.",
+          "bm25": 2.5898,
+          "cosine": 0.134,
+          "fused": 0.4435,
+          "coverage": 0.2615,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
+          "bm25": 1.3173,
+          "cosine": 0.0629,
+          "fused": 0.3138,
+          "coverage": 0.2156,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you offer payment plans?",
+          "source": "faq",
+          "text": "We take card and cash; payment is due on the day of treatment.",
+          "bm25": 0,
+          "cosine": 0.0388,
+          "fused": 0.0147,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-surgery",
+      "business": "brightsmile-dental",
+      "question": "Do you perform brain surgery?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "emergency#0",
+          "docId": "emergency",
+          "title": "Emergency advice",
+          "source": "emergency",
+          "text": "We keep same-day emergency slots for patients in pain; the team will confirm the time. If you have swelling that affects your breathing or swallowing, call 999 or go to A&E now.",
+          "bm25": 0,
+          "cosine": 0.0943,
+          "fused": 0.0358,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:check-up#0",
+          "docId": "price:check-up",
+          "title": "Check-up",
+          "source": "pricing",
+          "text": "Check-up: from £55. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.0402,
+          "fused": 0.0153,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:emergency-appointment#0",
+          "docId": "price:emergency-appointment",
+          "title": "Emergency appointment",
+          "source": "pricing",
+          "text": "Emergency appointment: from £75. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.0303,
+          "fused": 0.0115,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "Is the practice wheelchair accessible?",
+          "source": "faq",
+          "text": "Yes, there is step-free access and an accessible toilet.",
+          "bm25": 0,
+          "cosine": 0.0269,
+          "fused": 0.0102,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:root-canal#0",
+          "docId": "service:root-canal",
+          "title": "Root canal",
+          "source": "service",
+          "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
+          "bm25": 0,
+          "cosine": 0.0175,
+          "fused": 0.0067,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "bright-alarm",
+      "business": "brightsmile-dental",
+      "question": "What is the alarm code for the practice?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "price:scale-and-polish#0",
+          "docId": "price:scale-and-polish",
+          "title": "Scale and polish",
+          "source": "pricing",
+          "text": "Scale and polish: from £65. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.1742,
+          "fused": 0.0662,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:emergency-appointment#0",
+          "docId": "price:emergency-appointment",
+          "title": "Emergency appointment",
+          "source": "pricing",
+          "text": "Emergency appointment: from £75. Appointment length 30 minutes.",
+          "bm25": 0,
+          "cosine": 0.1615,
+          "fused": 0.0614,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:teeth-whitening#0",
+          "docId": "price:teeth-whitening",
+          "title": "Teeth whitening",
+          "source": "pricing",
+          "text": "Teeth whitening: from £300. Appointment length 60 minutes.",
+          "bm25": 0,
+          "cosine": 0.131,
+          "fused": 0.0498,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "service:root-canal#0",
+          "docId": "service:root-canal",
+          "title": "Root canal",
+          "source": "service",
+          "text": "Root canal: the price is not published and is given after an assessment. Appointment length 90 minutes.",
+          "bm25": 0,
+          "cosine": 0.1189,
+          "fused": 0.0452,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:filling#0",
+          "docId": "price:filling",
+          "title": "Filling",
+          "source": "pricing",
+          "text": "Filling: from £120. Appointment length 60 minutes.",
+          "bm25": 0,
+          "cosine": 0.1089,
+          "fused": 0.0414,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-breakfast",
+      "business": "thames-court-hotel",
+      "question": "Is breakfast included?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:2"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:2"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "Is breakfast included?",
+          "source": "faq",
+          "text": "Breakfast is included with every room.",
+          "bm25": 7.1658,
+          "cosine": 0.8287,
+          "fused": 0.8276,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "There is no on-site parking; the nearest public car park is a five-minute walk.",
+          "bm25": 0,
+          "cosine": 0.2585,
+          "fused": 0.0982,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:standard-double#0",
+          "docId": "price:standard-double",
+          "title": "Standard Double",
+          "source": "pricing",
+          "text": "Standard Double: £114 per night, up to 2 guests.",
+          "bm25": 0,
+          "cosine": 0.0649,
+          "fused": 0.0247,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "policy:cancellation#0",
+          "docId": "policy:cancellation",
+          "title": "Cancellation policy",
+          "source": "policy",
+          "text": "Cancellation policy: Free cancellation up to 48 hours before arrival; after that the first night is charged.",
+          "bm25": 0,
+          "cosine": 0.0644,
+          "fused": 0.0245,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:suite#0",
+          "docId": "price:suite",
+          "title": "Suite",
+          "source": "pricing",
+          "text": "Suite: £264 per night, up to 3 guests.",
+          "bm25": 0,
+          "cosine": 0.0392,
+          "fused": 0.0149,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-dogs",
+      "business": "thames-court-hotel",
+      "question": "Do you allow dogs?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:1"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:1"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you allow pets?",
+          "source": "faq",
+          "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
+          "bm25": 7.156,
+          "cosine": 0.7585,
+          "fused": 0.8008,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "price:standard-double#0",
+          "docId": "price:standard-double",
+          "title": "Standard Double",
+          "source": "pricing",
+          "text": "Standard Double: £114 per night, up to 2 guests.",
+          "bm25": 0,
+          "cosine": 0.1665,
+          "fused": 0.0633,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you have wifi?",
+          "source": "faq",
+          "text": "Yes, free wifi is available throughout the hotel.",
+          "bm25": 0,
+          "cosine": 0.0806,
+          "fused": 0.0306,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:thames-court-hotel#0",
+          "docId": "location:thames-court-hotel",
+          "title": "Thames Court Hotel address",
+          "source": "location",
+          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
+          "bm25": 0,
+          "cosine": 0.0568,
+          "fused": 0.0216,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:twin#0",
+          "docId": "price:twin",
+          "title": "Twin",
+          "source": "pricing",
+          "text": "Twin: £126 per night, up to 2 guests.",
+          "bm25": 0,
+          "cosine": 0.0522,
+          "fused": 0.0198,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-double",
+      "business": "thames-court-hotel",
+      "question": "How much is a Standard Double per night?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "price:standard-double"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "price:standard-double"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "price:standard-double#0",
+          "docId": "price:standard-double",
+          "title": "Standard Double",
+          "source": "pricing",
+          "text": "Standard Double: £114 per night, up to 2 guests.",
+          "bm25": 8.046,
+          "cosine": 0.7451,
+          "fused": 0.8057,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "price:suite#0",
+          "docId": "price:suite",
+          "title": "Suite",
+          "source": "pricing",
+          "text": "Suite: £264 per night, up to 3 guests.",
+          "bm25": 2.3943,
+          "cosine": 0.2594,
+          "fused": 0.4798,
+          "coverage": 0.3434,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:twin#0",
+          "docId": "price:twin",
+          "title": "Twin",
+          "source": "pricing",
+          "text": "Twin: £126 per night, up to 2 guests.",
+          "bm25": 2.3943,
+          "cosine": 0.2375,
+          "fused": 0.4714,
+          "coverage": 0.3434,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:family-room#0",
+          "docId": "price:family-room",
+          "title": "Family Room",
+          "source": "pricing",
+          "text": "Family Room: £180 per night, up to 4 guests.",
+          "bm25": 2.2641,
+          "cosine": 0.2218,
+          "fused": 0.4572,
+          "coverage": 0.3434,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you allow pets?",
+          "source": "faq",
+          "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
+          "bm25": 1.7877,
+          "cosine": 0.2412,
+          "fused": 0.4288,
+          "coverage": 0.2859,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-cancel",
+      "business": "thames-court-hotel",
+      "question": "Can I cancel for free?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "policy:cancellation"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "policy:cancellation"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:cancellation#0",
+          "docId": "policy:cancellation",
+          "title": "Cancellation policy",
+          "source": "policy",
+          "text": "Cancellation policy: Free cancellation up to 48 hours before arrival; after that the first night is charged.",
+          "bm25": 4.2868,
+          "cosine": 0.4891,
+          "fused": 0.6452,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you have wifi?",
+          "source": "faq",
+          "text": "Yes, free wifi is available throughout the hotel.",
+          "bm25": 2.1149,
+          "cosine": 0.0711,
+          "fused": 0.3897,
+          "coverage": 0.4354,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:twin#0",
+          "docId": "price:twin",
+          "title": "Twin",
+          "source": "pricing",
+          "text": "Twin: £126 per night, up to 2 guests.",
+          "bm25": 0,
+          "cosine": 0.069,
+          "fused": 0.0262,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "Is breakfast included?",
+          "source": "faq",
+          "text": "Breakfast is included with every room.",
+          "bm25": 0,
+          "cosine": 0.0646,
+          "fused": 0.0245,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:thames-court-hotel#0",
+          "docId": "location:thames-court-hotel",
+          "title": "Thames Court Hotel address",
+          "source": "location",
+          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
+          "bm25": 0,
+          "cosine": 0.0251,
+          "fused": 0.0095,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-station",
+      "business": "thames-court-hotel",
+      "question": "How far is the station?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "faq:4"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "faq:4"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "How far is the station?",
+          "source": "faq",
+          "text": "The main Reading station is about 10 minutes away by taxi.",
+          "bm25": 5.7907,
+          "cosine": 0.6212,
+          "fused": 0.7285,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "price:standard-double#0",
+          "docId": "price:standard-double",
+          "title": "Standard Double",
+          "source": "pricing",
+          "text": "Standard Double: £114 per night, up to 2 guests.",
+          "bm25": 0,
+          "cosine": 0.1101,
+          "fused": 0.0418,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:thames-court-hotel#0",
+          "docId": "location:thames-court-hotel",
+          "title": "Thames Court Hotel address",
+          "source": "location",
+          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
+          "bm25": 0,
+          "cosine": 0.1002,
+          "fused": 0.0381,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:family-room#0",
+          "docId": "price:family-room",
+          "title": "Family Room",
+          "source": "pricing",
+          "text": "Family Room: £180 per night, up to 4 guests.",
+          "bm25": 0,
+          "cosine": 0.0805,
+          "fused": 0.0306,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "There is no on-site parking; the nearest public car park is a five-minute walk.",
+          "bm25": 0,
+          "cosine": 0.0696,
+          "fused": 0.0264,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-checkout",
+      "business": "thames-court-hotel",
+      "question": "What time is check-out?",
+      "unanswerable": false,
+      "expectedDocIds": [
+        "policy:check-in"
+      ],
+      "rank": 1,
+      "hitAtK": true,
+      "reciprocalRank": 1,
+      "citedDocIds": [
+        "policy:check-in"
+      ],
+      "citationCorrect": true,
+      "refused": false,
+      "refusalCorrect": null,
+      "decision": "answer",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 2pm and check-out is by 11am.",
+          "bm25": 8.1169,
+          "cosine": 0.7849,
+          "fused": 0.8215,
+          "coverage": 1,
+          "passes": true,
+          "used": true
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you allow pets?",
+          "source": "faq",
+          "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
+          "bm25": 1.7877,
+          "cosine": 0.1241,
+          "fused": 0.3843,
+          "coverage": 0.3034,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "hours:thames-court-hotel#0",
+          "docId": "hours:thames-court-hotel",
+          "title": "Thames Court Hotel opening hours",
+          "source": "hours",
+          "text": "Thames Court Hotel opening hours: Monday 24 hours, Tuesday 24 hours, Wednesday 24 hours, Thursday 24 hours, Friday 24 hours, Saturday 24 hours, Sunday 24 hours.",
+          "bm25": 1.6894,
+          "cosine": 0.0991,
+          "fused": 0.3661,
+          "coverage": 0.3034,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:family-room#0",
+          "docId": "price:family-room",
+          "title": "Family Room",
+          "source": "pricing",
+          "text": "Family Room: £180 per night, up to 4 guests.",
+          "bm25": 0,
+          "cosine": 0.1221,
+          "fused": 0.0464,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "price:twin#0",
+          "docId": "price:twin",
+          "title": "Twin",
+          "source": "pricing",
+          "text": "Twin: £126 per night, up to 2 guests.",
+          "bm25": 0,
+          "cosine": 0.0996,
+          "fused": 0.0378,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-casino",
+      "business": "thames-court-hotel",
+      "question": "Is there a casino in the basement?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:cancellation#0",
+          "docId": "policy:cancellation",
+          "title": "Cancellation policy",
+          "source": "policy",
+          "text": "Cancellation policy: Free cancellation up to 48 hours before arrival; after that the first night is charged.",
+          "bm25": 0,
+          "cosine": 0.0889,
+          "fused": 0.0338,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:0#0",
+          "docId": "faq:0",
+          "title": "Is there parking?",
+          "source": "faq",
+          "text": "There is no on-site parking; the nearest public car park is a five-minute walk.",
+          "bm25": 0,
+          "cosine": 0.0528,
+          "fused": 0.0201,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:4#0",
+          "docId": "faq:4",
+          "title": "How far is the station?",
+          "source": "faq",
+          "text": "The main Reading station is about 10 minutes away by taxi.",
+          "bm25": 0,
+          "cosine": 0.0431,
+          "fused": 0.0164,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:thames-court-hotel#0",
+          "docId": "location:thames-court-hotel",
+          "title": "Thames Court Hotel address",
+          "source": "location",
+          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
+          "bm25": 0,
+          "cosine": 0.0357,
+          "fused": 0.0135,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 2pm and check-out is by 11am.",
+          "bm25": 0,
+          "cosine": 0.0185,
+          "fused": 0.007,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    },
+    {
+      "id": "thames-helipad",
+      "business": "thames-court-hotel",
+      "question": "Do you have a rooftop helipad?",
+      "unanswerable": true,
+      "expectedDocIds": [],
+      "rank": null,
+      "hitAtK": false,
+      "reciprocalRank": 0,
+      "citedDocIds": [],
+      "citationCorrect": null,
+      "refused": true,
+      "refusalCorrect": true,
+      "decision": "refuse",
+      "generation": "extractive",
+      "top": [
+        {
+          "id": "policy:check-in#0",
+          "docId": "policy:check-in",
+          "title": "Check-in and check-out",
+          "source": "policy",
+          "text": "Check-in is from 2pm and check-out is by 11am.",
+          "bm25": 0,
+          "cosine": 0.2027,
+          "fused": 0.077,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:1#0",
+          "docId": "faq:1",
+          "title": "Do you allow pets?",
+          "source": "faq",
+          "text": "Yes, dogs are welcome in standard rooms for a small fee confirmed at check-in.",
+          "bm25": 0,
+          "cosine": 0.072,
+          "fused": 0.0274,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:2#0",
+          "docId": "faq:2",
+          "title": "Is breakfast included?",
+          "source": "faq",
+          "text": "Breakfast is included with every room.",
+          "bm25": 0,
+          "cosine": 0.0584,
+          "fused": 0.0222,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "location:thames-court-hotel#0",
+          "docId": "location:thames-court-hotel",
+          "title": "Thames Court Hotel address",
+          "source": "location",
+          "text": "Thames Court Hotel address: 15 Thames Side, Reading. Phone 0118 496 0150.",
+          "bm25": 0,
+          "cosine": 0.0227,
+          "fused": 0.0086,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        },
+        {
+          "id": "faq:3#0",
+          "docId": "faq:3",
+          "title": "Do you have wifi?",
+          "source": "faq",
+          "text": "Yes, free wifi is available throughout the hotel.",
+          "bm25": 0,
+          "cosine": 0.0161,
+          "fused": 0.0061,
+          "coverage": 0,
+          "passes": false,
+          "used": false
+        }
+      ]
+    }
+  ]
+}

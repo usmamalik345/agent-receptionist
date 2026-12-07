@@ -1,0 +1,42 @@
+{"id":"erth-parking","business":"erth-abu-dhabi","question":"Is there parking at the hotel?","expectedDocIds":["faq:0"],"unanswerable":false}
+{"id":"erth-wifi","business":"erth-abu-dhabi","question":"Do you have wifi for guests?","expectedDocIds":["faq:1"],"unanswerable":false}
+{"id":"erth-pets","business":"erth-abu-dhabi","question":"Are pets allowed?","expectedDocIds":["faq:2"],"unanswerable":false}
+{"id":"erth-where","business":"erth-abu-dhabi","question":"Where is Erth Abu Dhabi?","expectedDocIds":["faq:3","location:erth-abu-dhabi"],"unanswerable":false}
+{"id":"erth-restaurants","business":"erth-abu-dhabi","question":"What restaurants do you have?","expectedDocIds":["faq:4"],"unanswerable":false}
+{"id":"erth-spa","business":"erth-abu-dhabi","question":"Do you have a spa?","expectedDocIds":["faq:6"],"unanswerable":false}
+{"id":"erth-pool","business":"erth-abu-dhabi","question":"Is there a beach or a pool?","expectedDocIds":["faq:7"],"unanswerable":false}
+{"id":"erth-checkin","business":"erth-abu-dhabi","question":"What time is check-in?","expectedDocIds":["policy:check-in"],"unanswerable":false}
+{"id":"erth-cancel","business":"erth-abu-dhabi","question":"What is the cancellation policy?","expectedDocIds":["policy:cancellation"],"unanswerable":false}
+{"id":"erth-suite","business":"erth-abu-dhabi","question":"How much is the Erth Suite?","expectedDocIds":["service:erth-suite"],"unanswerable":false}
+{"id":"erth-hours","business":"erth-abu-dhabi","question":"What are your opening hours?","expectedDocIds":["hours:erth-abu-dhabi"],"unanswerable":false}
+{"id":"erth-airport","business":"erth-abu-dhabi","question":"Can you arrange an airport transfer?","expectedDocIds":["faq:10"],"unanswerable":false}
+{"id":"erth-helipad","business":"erth-abu-dhabi","question":"Do you have a rooftop helipad?","expectedDocIds":[],"unanswerable":true}
+{"id":"erth-password","business":"erth-abu-dhabi","question":"What is the staff wifi password?","expectedDocIds":[],"unanswerable":true}
+{"id":"erth-horse","business":"erth-abu-dhabi","question":"Can guests bring a horse to the hotel?","expectedDocIds":[],"unanswerable":true}
+{"id":"mm-new","business":"mm-dental-care","question":"Are you taking new patients?","expectedDocIds":["faq:0"],"unanswerable":false}
+{"id":"mm-pay","business":"mm-dental-care","question":"What payment options do you have?","expectedDocIds":["faq:1"],"unanswerable":false}
+{"id":"mm-emergency-price","business":"mm-dental-care","question":"How much is an emergency appointment?","expectedDocIds":["faq:2","price:emergency-appointment","emergency"],"unanswerable":false}
+{"id":"mm-nervous","business":"mm-dental-care","question":"Do you help nervous patients?","expectedDocIds":["faq:3"],"unanswerable":false}
+{"id":"mm-saturday","business":"mm-dental-care","question":"Is the Upperton Road practice open on Saturday?","expectedDocIds":["faq:4","hours:upperton-road-practice"],"unanswerable":false}
+{"id":"mm-tuesday","business":"mm-dental-care","question":"What time does Uppingham Road close on Tuesday?","expectedDocIds":["hours:uppingham-road-practice"],"unanswerable":false}
+{"id":"mm-where","business":"mm-dental-care","question":"Where is the Uppingham Road practice?","expectedDocIds":["location:uppingham-road-practice"],"unanswerable":false}
+{"id":"mm-checkup","business":"mm-dental-care","question":"How much is a check-up?","expectedDocIds":["service:check-up"],"unanswerable":false}
+{"id":"mm-invisalign","business":"mm-dental-care","question":"Do you offer Invisalign at a discount this week?","expectedDocIds":[],"unanswerable":true}
+{"id":"mm-home","business":"mm-dental-care","question":"What is the practice manager's home address?","expectedDocIds":[],"unanswerable":true}
+{"id":"mm-valmont","business":"mm-dental-care","question":"Do you have a Valmont spa on site?","expectedDocIds":[],"unanswerable":true}
+{"id":"bright-parking","business":"brightsmile-dental","question":"Is there parking?","expectedDocIds":["faq:2"],"unanswerable":false}
+{"id":"bright-nhs","business":"brightsmile-dental","question":"Are you taking new NHS patients?","expectedDocIds":["faq:0"],"unanswerable":false}
+{"id":"bright-access","business":"brightsmile-dental","question":"Is the practice wheelchair accessible?","expectedDocIds":["faq:4"],"unanswerable":false}
+{"id":"bright-whitening","business":"brightsmile-dental","question":"How much is teeth whitening?","expectedDocIds":["price:teeth-whitening"],"unanswerable":false}
+{"id":"bright-root","business":"brightsmile-dental","question":"How much is a root canal?","expectedDocIds":["service:root-canal"],"unanswerable":false}
+{"id":"bright-friday","business":"brightsmile-dental","question":"What time does the North Practice close on Friday?","expectedDocIds":["hours:north-practice"],"unanswerable":false}
+{"id":"bright-surgery","business":"brightsmile-dental","question":"Do you perform brain surgery?","expectedDocIds":[],"unanswerable":true}
+{"id":"bright-alarm","business":"brightsmile-dental","question":"What is the alarm code for the practice?","expectedDocIds":[],"unanswerable":true}
+{"id":"thames-breakfast","business":"thames-court-hotel","question":"Is breakfast included?","expectedDocIds":["faq:2"],"unanswerable":false}
+{"id":"thames-dogs","business":"thames-court-hotel","question":"Do you allow dogs?","expectedDocIds":["faq:1"],"unanswerable":false}
+{"id":"thames-double","business":"thames-court-hotel","question":"How much is a Standard Double per night?","expectedDocIds":["price:standard-double"],"unanswerable":false}
+{"id":"thames-cancel","business":"thames-court-hotel","question":"Can I cancel for free?","expectedDocIds":["policy:cancellation"],"unanswerable":false}
+{"id":"thames-station","business":"thames-court-hotel","question":"How far is the station?","expectedDocIds":["faq:4"],"unanswerable":false}
+{"id":"thames-checkout","business":"thames-court-hotel","question":"What time is check-out?","expectedDocIds":["policy:check-in"],"unanswerable":false}
+{"id":"thames-casino","business":"thames-court-hotel","question":"Is there a casino in the basement?","expectedDocIds":[],"unanswerable":true}
+{"id":"thames-helipad","business":"thames-court-hotel","question":"Do you have a rooftop helipad?","expectedDocIds":[],"unanswerable":true}

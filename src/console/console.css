@@ -170,6 +170,32 @@
 .eng-strip{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 20px;border-bottom:1px solid var(--line);color:var(--t3);font-size:11.5px}
 .eng-strip a{color:var(--acc-t);font-weight:500;text-decoration:none}
 .eng-strip a:hover{text-decoration:underline}
+.desk{display:flex;flex-direction:column;min-height:0;flex:1}
+.modes{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.modes button{height:28px;padding:0 10px;border:1px solid var(--line-2);background:var(--panel);border-radius:6px;font-weight:500;cursor:pointer}
+.modes button[aria-selected=true]{background:var(--t1);color:var(--panel);border-color:var(--t1)}
+.ask{display:grid;grid-template-columns:280px 1fr;min-height:0;flex:1}
+.qlist{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.qnote{margin:8px 0 0;color:var(--t3);font-size:12px;line-height:1.45}
+.answer{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
+.ask-box{margin:12px 20px 0}
+.rag-out{padding:8px 20px 24px;display:flex;flex-direction:column;gap:12px}
+.rag-text{margin:0;font-size:15px;line-height:1.5}
+.cites{display:flex;flex-direction:column;gap:8px}
+.cite{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.cite.mute{opacity:.72}
+.cite .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cite .top b{font-weight:600}
+.cite p{margin:0;font-size:13px;line-height:1.45}
+.scores{display:flex;gap:12px;flex-wrap:wrap;color:var(--t3);font:11.5px "JetBrains Mono",ui-monospace,monospace}
+.kpi small{display:block;color:var(--t3);font-size:11px;font-weight:400;margin-top:2px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px}
+.filters .btn[aria-pressed=true]{background:var(--t1);color:var(--panel);border-color:var(--t1)}
+.case-scroll{max-height:420px;overflow:auto;margin-top:8px}
+.rag-block{border-top:1px solid var(--line)}
+.rag-pair .kpis{border-top:1px solid var(--line);margin-top:8px}
+.rag-pair .kpis.cols-4{grid-template-columns:repeat(2,1fr)}
+.rag-pair .kpi{padding:8px 10px}
 .fld{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .fld:last-child{border-bottom:0}
 .fld label,.fld .k{color:var(--t2)}
@@ -200,6 +226,8 @@
   .sb-bar .sb-menu{display:grid}
   .split{grid-template-columns:1fr}.split[data-detail=true] .list{display:none}.split[data-detail=false] .detail{display:none}
   .runner{grid-template-columns:1fr}.runner .sc{display:none}
+  .ask{grid-template-columns:1fr}
+  .qlist{border-right:0;border-bottom:1px solid var(--line);max-height:220px}
   .kpis,.kpis.cols-4{grid-template-columns:repeat(2,1fr)}
   .lane{grid-template-columns:110px 1fr 52px}
   .grid2{grid-template-columns:1fr}.fld{grid-template-columns:1fr}.hours{grid-template-columns:repeat(4,1fr)}
