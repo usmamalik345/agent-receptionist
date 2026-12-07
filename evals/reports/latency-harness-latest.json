@@ -1,0 +1,42 @@
+{
+  "measured_at": "2026-12-07T09:03:18.794Z",
+  "mode": "mock",
+  "calls_provider": false,
+  "provider": "mock",
+  "model": "mock-primary",
+  "small_model": "mock-small",
+  "note": "mock (no API key in the environment)",
+  "node": "v22.23.5",
+  "os": "linux 6.12.115+ x64",
+  "pace_ms": 0,
+  "limit": null,
+  "run_elapsed_ms": 261,
+  "latency_definition": "Wall clock of Platform.turn: caller text in, reply text out, in this process. No HTTP server, speech-to-text, text-to-speech, or phone network. When mode is mock, no model API is called and the mock client adds no artificial delay.",
+  "percentile": "nearest rank, index = ceil(p/100*n)-1, same as scripts/platform-eval.mts; milliseconds rounded to 2 decimal places",
+  "what_a_pass_means": "Every scripted expectation on that case matched. This is a regression check against cases in the repo, not an accuracy score on real callers.",
+  "platform": {
+    "file": "evals/platform.jsonl",
+    "cases": 297,
+    "cases_passed": 297,
+    "turns": 737,
+    "turns_passed": 737,
+    "model_turns": 66,
+    "turn_latency_ms": {
+      "p50": 0.18,
+      "p95": 0.54,
+      "n": 737
+    },
+    "model_turn_latency_ms": {
+      "p50": 0.4,
+      "p95": 1,
+      "n": 66
+    },
+    "llm_ttft_ms": {
+      "p50": 0,
+      "p95": 0,
+      "n": 66
+    },
+    "failures": []
+  },
+  "contrib": []
+}

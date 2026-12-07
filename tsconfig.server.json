@@ -44,6 +44,7 @@
     "scripts/expect.mts",
     "scripts/taxonomy.mts",
     "scripts/replay-harness.mts",
+    "scripts/llm-latency-harness.mts",
     "scripts/gen-replay-fixtures.mts",
     "scripts/decision-diff.mts",
     "tests/**/*.ts",
