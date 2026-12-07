@@ -34,6 +34,7 @@ import { createLogger } from '../platform/logger.ts'
 import { Platform } from '../platform/orchestrator.ts'
 import { loadTenants } from '../platform/registry.ts'
 import { defaultTraceSink } from '../tracing.ts'
+import { indexFor } from '../../src/lib/rag/answer.ts'
 import { createVoiceTurnMeter, latencyLogFields, type VoiceTurnMeter } from './latency.ts'
 import { livekitModels, sttModelOptions, ttsOptions, WORKER_PROCESS_OPTIONS } from './models.ts'
 import { PlatformLlmPlaceholder, VOICE_ACK } from './placeholderLlm.ts'
@@ -98,7 +99,10 @@ async function createWorkerPlatform(): Promise<{ platform: Platform; tenants: Ma
     store: persistence.store,
     callLog: persistence.callLog,
   })
-  logger.info('worker_platform_ready', { tenants: tenants.size, storage: persistence.storage, llm: platform.llm.provider })
+  // Build each tenant's knowledge index here (prewarm), so the first caller question does not pay for it.
+  const ragT0 = performance.now()
+  for (const t of tenants.values()) indexFor(t)
+  logger.info('worker_platform_ready', { tenants: tenants.size, storage: persistence.storage, llm: platform.llm.provider, rag_index_ms: Math.round(performance.now() - ragT0) })
   return { platform, tenants }
 }
 

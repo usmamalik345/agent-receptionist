@@ -5,10 +5,11 @@
  * that the booking agent issued AND the caller confirmed on a later turn.
  */
 import { answerHoursQuestion } from '../agents/hoursTool.ts'
-import { retrieve } from '../agents/retrieval.ts'
+import { toRetrievalResult } from '../agents/retrieval.ts'
+import { indexFor } from '../../src/lib/rag/answer.ts'
+import { retrieveForVoice } from '../../src/lib/rag/voice.ts'
 import { runTool } from '../tools.ts'
 import type { AgentName, ToolCallRecord } from './protocol.ts'
-import { toBusinessConfig } from './tenantAdapter.ts'
 import type { BookingStore } from './store.ts'
 import { money, type Tenant, type Vertical } from './tenant.ts'
 
@@ -43,7 +44,8 @@ export const TOOLS: Record<string, ToolDef> = {
   search_knowledge: {
     name: 'search_knowledge', verticals: ['hotel', 'dental'], sideEffect: false,
     validate: (a) => str(a, 'query'),
-    run: (ctx, a) => retrieve(toBusinessConfig(ctx.tenant), String(a.query), { k: 3 }),
+    // Same hybrid index and gate as the knowledge desk, cached per tenant object (built once, no network).
+    run: (ctx, a) => toRetrievalResult(retrieveForVoice(indexFor(ctx.tenant), String(a.query))),
   },
   get_prices: {
     name: 'get_prices', verticals: ['hotel', 'dental'], sideEffect: false,

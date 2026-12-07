@@ -1,16 +1,19 @@
 /**
  * FAQ agent: hours, prices, policies, emergencies and general questions.
  * Structured facts come from config tools (get_hours, get_prices, get_policy) and are
- * spoken from templates - no model. Open questions go search_knowledge (BM25 over the
- * tenant's own config) -> response agent (LLM, cited) behind the latency ladder + cache.
+ * spoken from templates - no model. Open questions go search_knowledge (the knowledge desk's
+ * hybrid RAG over the tenant's own notes, with its relevance / coverage gate) -> response
+ * agent (LLM, cited) behind the latency ladder + cache. Only gate-passing chunks reach the
+ * model; when none pass, the caller hears a refusal instead of a guess.
  */
 import type { HoursAnswer } from '../../agents/hoursTool.ts'
 import { runResponseAgent } from '../../agents/response.ts'
-import type { RetrievalResult } from '../../agents/retrieval.ts'
+import { retrievalTrace, type RetrievalResult, type RetrievalTrace } from '../../agents/retrieval.ts'
 import type { ResponseCache } from '../../cache.ts'
 import { respondWithinBudget, type LatencyConfig, type TokenBudget } from '../../latency.ts'
 import type { LlmClient } from '../../llm.ts'
 import type { AgentReply, ToolCallRecord } from '../protocol.ts'
+import { refusalText } from '../../../src/lib/rag/voice.ts'
 import { spokenList } from '../speech.ts'
 import type { Tenant } from '../tenant.ts'
 import { callTool, type ToolContext } from '../tools.ts'
@@ -34,7 +37,7 @@ const reply = (text: string, decision: string, grounding: string[], extra: Parti
 export const CLARIFY_TEXT = (t: Tenant) =>
   `Sorry, I didn't quite catch that. I can help with ${t.vertical === 'hotel' ? 'room bookings' : 'appointments'}, opening hours, prices, or questions about ${brand(t)}.`
 
-export async function runFaqAgent(d: FaqDeps, text: string, tr: TriageResult): Promise<AgentReply & { llmMeta?: { ttftMs: number | null; cacheHit: boolean; step: string; fallback: string | null } }> {
+export async function runFaqAgent(d: FaqDeps, text: string, tr: TriageResult): Promise<AgentReply & { llmMeta?: { ttftMs: number | null; cacheHit: boolean; step: string; fallback: string | null }; retrieval?: RetrievalTrace }> {
   const t = d.tenant
   const invoke = async <T>(name: string, args: Record<string, unknown>) => {
     const r = await callTool<T>('faq', name, args, d.ctx)
@@ -85,7 +88,10 @@ export async function runFaqAgent(d: FaqDeps, text: string, tr: TriageResult): P
   // Open question -> retrieval + response agent (LLM) behind the latency ladder
   const s = await invoke<RetrievalResult>('search_knowledge', { query: text })
   if (!s.ok) return reply(CLARIFY_TEXT(t), 'tool_error', [], { escalate: { reason: `tool_failure:search_knowledge:${s.error}` } })
-  if (!s.result.grounded) return reply(CLARIFY_TEXT(t), 'no_grounded_passage', [])
+  const retrieval = retrievalTrace(s.result)
+  // Nothing indexable was said: ask again. Something no note covers: refuse, never guess.
+  if (!s.result.grounded && s.result.decision === 'empty') return { ...reply(CLARIFY_TEXT(t), 'no_grounded_passage', []), retrieval }
+  if (!s.result.grounded) return { ...reply(refusalText(brand(t), t.vertical), 'rag_refuse', []), retrieval }
   const passages = s.result.passages
   let citations: string[] = []
   let estimated = false
@@ -118,5 +124,8 @@ export async function runFaqAgent(d: FaqDeps, text: string, tr: TriageResult): P
       escalate: ladder.handoff ? { reason: `fallback:${ladder.fallback?.reason}` } : undefined,
     }),
     llmMeta: { ttftMs: ladder.ttftMs, cacheHit: ladder.cacheHit, step: ladder.step, fallback: ladder.fallback?.reason ?? null },
+    retrieval,
   }
 }
+
+export type { RetrievalTrace as FaqRetrievalTrace }

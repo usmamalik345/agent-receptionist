@@ -4,12 +4,15 @@ offline extractive answers (no API key in the environment)
 
 Questions were written for the tenant files in this repo, including questions with no supporting note. Hit@k and MRR check whether the labelled document was ranked. Citation correctness and refusal check the answer that was shown. This is not an accuracy score on real callers.
 
-Measured 2026-12-07T11:13:01.651Z on linux 6.12.115+ x64, v22.23.5.
+Measured 2026-12-07T12:32:27.948Z on linux 6.12.113+ x64, v24.22.1.
 
 | Metric | Result |
 |---|---|
 | Mode | offline |
+| Model | none |
 | Generation | extractive |
+| Model-generated answers | 0 |
+| Provider errors | 0 |
 | Questions | 42 (32 answerable, 10 unanswerable) |
 | Hit@5 | 32/32 |
 | MRR | 1 (n=32) |

@@ -12,6 +12,8 @@ const SOURCE: Record<RagHit['source'], string> = {
   pricing: 'Price',
   location: 'Address',
   emergency: 'Emergency',
+  about: 'About',
+  after_hours: 'After hours',
 }
 
 function fmt(n: number): string {

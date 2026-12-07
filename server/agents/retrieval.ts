@@ -1,20 +1,28 @@
 /**
- * Retrieval agent: BM25 over the business's OWN config (services, pricing, hours,
- * locations, FAQs, emergency policy). Returns ranked passages with source ids
- * (citations), never prose. Pure TS, no embeddings service, no network.
+ * Retrieval agent: the business's OWN config (services, pricing, hours, locations,
+ * FAQs, emergency policy) indexed by the shared hybrid RAG in src/lib/rag (BM25 plus
+ * 256-dim hashed vectors, relevance / coverage gate). Returns gate-passing passages
+ * with source ids (citations), never prose. Pure TS, no embeddings service, no network.
  */
 import type { BusinessConfig, DayKey } from '../../src/config/businessTypes.ts'
+import type { RagDoc } from '../../src/lib/rag/corpus.ts'
+import { RAG } from '../../src/lib/rag/params.ts'
+import { buildDocIndex, type DocIndex } from '../../src/lib/rag/retrieve.ts'
+import { retrieveForVoice, type VoiceDecision, type VoiceRetrieval } from '../../src/lib/rag/voice.ts'
 
 export interface Passage {
   id: string
   text: string
   /** which config field the passage came from */
-  source: 'faq' | 'pricing' | 'service' | 'hours' | 'location' | 'emergency' | 'about' | 'after_hours'
+  source: 'faq' | 'pricing' | 'service' | 'hours' | 'location' | 'emergency' | 'about' | 'after_hours' | 'policy'
   /** Extra index-only terms (e.g. words from the FAQ's keyword regex); never spoken */
   terms?: string
 }
 export interface ScoredPassage extends Passage {
+  /** fused hybrid score, 0..1 */
   score: number
+  /** chunk id inside the note (e.g. faq:0#0), for the trace */
+  chunkId?: string
 }
 
 const DAY_NAMES: Record<DayKey, string> = {
@@ -60,82 +68,73 @@ export function regexTerms(re: RegExp): string {
   return re.source.replace(/\\[a-z]\*?|\\b|[?*+]/gi, ' ').replace(/[^a-z\s]/gi, ' ').replace(/\s+/g, ' ').trim()
 }
 
-const STOP = new Set(
-  'a an the and or of to in on at for is are am be do does did you your we our i me my it this that what when where which who how can could would will with from have has any there please hi hello'.split(' '),
-)
-
-export function tokenize(s: string): string[] {
-  return s
-    .toLowerCase()
-    .replace(/[–—]/g, ' ')
-    .replace(/[^a-z0-9£.\s]/g, ' ')
-    .split(/\s+/)
-    .map((w) => w.replace(/^\.+|\.+$/g, ''))
-    .filter((w) => w.length > 1 && !STOP.has(w))
-    .map(stem)
-}
-
-/** Tiny suffix stemmer so "patients"~"patient", "opening"~"open". */
-function stem(w: string): string {
-  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y'
-  if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3)
-  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1)
-  return w
-}
-
-export class Bm25Index {
-  private readonly docs: Array<{ p: Passage; tf: Map<string, number>; len: number }>
-  private readonly df = new Map<string, number>()
-  private readonly avgLen: number
-  private readonly k1: number
-  private readonly b: number
-  constructor(passages: Passage[], k1 = 1.2, b = 0.75) {
-    this.k1 = k1
-    this.b = b
-    this.docs = passages.map((p) => {
-      const toks = tokenize(p.terms ? `${p.text} ${p.terms}` : p.text)
-      const tf = new Map<string, number>()
-      for (const t of toks) tf.set(t, (tf.get(t) ?? 0) + 1)
-      for (const t of tf.keys()) this.df.set(t, (this.df.get(t) ?? 0) + 1)
-      return { p, tf, len: toks.length }
-    })
-    this.avgLen = this.docs.reduce((s, d) => s + d.len, 0) / Math.max(1, this.docs.length)
-  }
-  search(query: string, k = 3): ScoredPassage[] {
-    const q = [...new Set(tokenize(query))]
-    const N = this.docs.length
-    const scored = this.docs.map(({ p, tf, len }) => {
-      let score = 0
-      for (const t of q) {
-        const f = tf.get(t)
-        if (!f) continue
-        const df = this.df.get(t) ?? 0
-        const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5))
-        score += idf * ((f * (this.k1 + 1)) / (f + this.k1 * (1 - this.b + (this.b * len) / this.avgLen)))
-      }
-      return { ...p, score: Math.round(score * 1000) / 1000 }
-    })
-    return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, k)
-  }
+/** The voice path's notes as documents for the shared hybrid index (src/lib/rag). Ids stay the same, so citations do too. */
+export function passagesToDocs(biz: BusinessConfig, passages: Passage[] = buildPassages(biz)): RagDoc[] {
+  return passages.map((p) => ({ id: p.id, businessId: biz.slug, title: '', source: p.source, text: p.text, terms: p.terms ?? '' }))
 }
 
 export interface RetrievalResult {
+  /** Gate-passing passages only, best first (at most RAG.citeLimit, or opts.k when smaller). */
   passages: ScoredPassage[]
-  /** true when the best passage clears minScore */
+  /** true when at least one passage cleared the relevance / coverage gate */
   grounded: boolean
+  /** 'refuse': the question names something no note covers. 'empty': nothing indexable was said. */
+  decision: VoiceDecision
+  /** Top ranked chunks with their gate result, for the trace. Never spoken. */
+  considered: VoiceRetrieval['considered']
   ms: number
 }
 
-const indexCache = new WeakMap<BusinessConfig, Bm25Index>()
+/** One index per business object, built on first use and kept for the life of the process. */
+const indexCache = new WeakMap<BusinessConfig, DocIndex>()
 
-export function retrieve(biz: BusinessConfig, query: string, opts: { k?: number; minScore?: number } = {}): RetrievalResult {
-  const t0 = performance.now()
+export function indexForBusiness(biz: BusinessConfig): DocIndex {
   let idx = indexCache.get(biz)
   if (!idx) {
-    idx = new Bm25Index(buildPassages(biz))
+    idx = buildDocIndex(passagesToDocs(biz))
     indexCache.set(biz, idx)
   }
-  const passages = idx.search(query, opts.k ?? 3)
-  const minScore = opts.minScore ?? 1.0
-  return { passages, grounded: (passages[0]?.score ?? 0) >= minScore, ms: Math.round((performance.now() - t0) * 1000) / 1000 }
+  return idx
+}
+
+/** Same result shape for a voice retrieval over either kind of index. */
+export function toRetrievalResult(r: VoiceRetrieval, k: number = RAG.citeLimit): RetrievalResult {
+  return {
+    passages: r.passages.slice(0, k).map((p) => ({ id: p.id, text: p.text, source: p.source, score: p.score, chunkId: p.chunkId })),
+    grounded: r.grounded,
+    decision: r.decision,
+    considered: r.considered,
+    ms: r.ms,
+  }
+}
+
+/**
+ * Hybrid retrieval (BM25 plus hashed vectors, fused, then the coverage gate) from src/lib/rag.
+ * Only gate-passing chunks come back, so the response agent cannot quote a weak match.
+ */
+export function retrieve(biz: BusinessConfig, query: string, opts: { k?: number } = {}): RetrievalResult {
+  return toRetrievalResult(retrieveForVoice(indexForBusiness(biz), query), opts.k)
+}
+
+/** Trace-only view of the retrieval behind a reply. Citations live here and in `citations`; never in the spoken text. */
+export interface RetrievalTrace {
+  ids: string[]
+  scores: number[]
+  grounded: boolean
+  ms: number
+  chunks: string[]
+  decision: VoiceDecision
+  considered: VoiceRetrieval['considered']
+}
+
+export function retrievalTrace(r: RetrievalResult): RetrievalTrace {
+  return {
+    ids: r.passages.map((p) => p.id),
+    scores: r.passages.map((p) => p.score),
+    grounded: r.grounded,
+    ms: r.ms,
+    chunks: r.passages.map((p) => p.chunkId ?? p.id),
+    decision: r.decision,
+    considered: r.considered,
+  }
 }

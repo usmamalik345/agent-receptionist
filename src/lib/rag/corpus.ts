@@ -6,7 +6,7 @@
 import { money, type Tenant } from '../../../server/platform/tenant.ts'
 import type { DayKey } from '../../../server/agents/hoursTool.ts'
 
-export type RagSource = 'faq' | 'policy' | 'hours' | 'service' | 'pricing' | 'location' | 'emergency'
+export type RagSource = 'faq' | 'policy' | 'hours' | 'service' | 'pricing' | 'location' | 'emergency' | 'about' | 'after_hours'
 
 export interface RagDoc {
   id: string
@@ -34,8 +34,9 @@ export function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
-const HOURS_TERMS = 'open opening close closing closed hours time times today weekday weekend'
-const LOCATION_TERMS = 'address where located location directions phone number call'
+// Same caller wording the voice retrieval has indexed since b2beb16 ("Where are you based?", "Which day are you closed?").
+const HOURS_TERMS = 'open opening close closing closed hours time times day days today weekday weekend late early'
+const LOCATION_TERMS = 'address where based located location find directions phone number call ring'
 const PRICE_TERMS = 'price cost rate charge fee how much'
 const CHECKIN_TERMS = 'check-in checkin check-out checkout arrive arrival leave departure time hours'
 const CANCEL_TERMS = 'cancel cancellation refund policy free'
