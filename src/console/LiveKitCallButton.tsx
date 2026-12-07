@@ -79,6 +79,9 @@ export function LiveKitCallButton({ tenantId }: { tenantId: string }) {
   const live = phase === 'connecting' || phase === 'connected' || phase === 'waiting'
   const disabled = phase === 'loading' || phase === 'unavailable' || phase === 'connecting'
 
+  // Public production demo has no LiveKit server: hide the dev-only button instead of showing setup hints to visitors.
+  if (import.meta.env.PROD && (phase === 'unavailable' || phase === 'loading')) return null
+
   return (
     <div className="lk-call">
       <button

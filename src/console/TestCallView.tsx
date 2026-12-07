@@ -2,6 +2,8 @@ import { Mic, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getSpeechRecognition, speakText, stopSpeaking, type SpeechRecognitionLike } from '../lib/speech'
+import { DemoLogger, type LogTurn } from '../lib/demoLog'
+import { DemoIntro, FeedbackCard } from './DemoIntro'
 import { brand, platform, tenantList, tenants, type TurnResult } from './engine'
 import { scenariosFor, type Scenario } from './scenarios'
 import { useConsole, type Turn } from './state'
@@ -63,6 +65,22 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
   const recRef = useRef<SpeechRecognitionLike | null>(null)
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [call?.turns.length, call?.busy])
   useEffect(() => () => stopSpeaking(), [])
+  const speechOk = typeof window !== 'undefined' && Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition)
+  const logRef = useRef<DemoLogger | null>(null)
+  useEffect(() => {
+    const l = new DemoLogger(tenantId, speechOk)
+    logRef.current = l
+    return () => { l.dispose(); if (logRef.current === l) logRef.current = null }
+  }, [tenantId, speechOk])
+  const logTurn = (caller: string, via: LogTurn['via'], r: TurnResult | null, ms: number, err?: string) => {
+    const decisions = r ? r.trace.spans.map((x) => (x.attrs as Record<string, unknown> | undefined)?.decision).filter((d): d is string => typeof d === 'string') : []
+    const refusal = Boolean(r && (r.guard.blocked || r.injection.length > 0 || decisions.some((d) => d === 'rag_refuse' || d === 'no_grounded_passage' || d === 'injection_blocked' || d.includes('off_topic') || d.startsWith('cross_tenant'))))
+    logRef.current?.turn({
+      via, caller, agent: r?.text ?? null, ms: Math.round(ms), refusal, booking: Boolean(r?.booking), bookingRef: r?.booking?.ref ?? null,
+      tool: Boolean(r && r.tools.length > 0), tools: r ? r.tools.map((x) => `${x.tool}:${x.ok ? 'ok' : 'fail'}`) : [], decisions,
+      escalated: Boolean(r?.escalated), injection: Boolean(r && r.injection.length > 0), error: r ? null : (err ?? 'turn failed'),
+    })
+  }
 
   const say = (s: string) => {
     if (!voice) return
@@ -75,22 +93,24 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
   }
   const ensureCall = () => {
     if (call) return call
-    const c = startCall(tenantId); setCallId(c.id); setNotes([]); say(c.greeting); return c
+    const c = startCall(tenantId); setCallId(c.id); setNotes([]); logRef.current?.newCall(); say(c.greeting); return c
   }
-  async function submit(v = text) {
-    const s = v.trim()
+  async function submit(v = text, via: LogTurn['via'] = 'text') {
+    const s = v.trim().slice(0, 500)
     if (!s || call?.busy) return
     setText('')
     const c = ensureCall()
+    const t0 = performance.now()
     const r = await send(c.id, s)
+    logTurn(s, via, r, performance.now() - t0)
     if (r) say(r.text)
     inputRef.current?.focus()
   }
   async function runScenario(sc: Scenario) {
     setActive(sc.id)
-    const c = startCall(tenantId, sc.title); setCallId(c.id); setNotes([])
+    const c = startCall(tenantId, sc.title); setCallId(c.id); setNotes([]); logRef.current?.newCall()
     let last: TurnResult | null = null
-    for (const line of sc.lines) { await new Promise((r) => setTimeout(r, 220)); last = await send(c.id, line) }
+    for (const line of sc.lines) { await new Promise((r) => setTimeout(r, 220)); const t0 = performance.now(); last = await send(c.id, line); logTurn(line, 'scenario', last, performance.now() - t0) }
     const res = !last ? 'error' : last.booking ? 'booked' : last.escalated ? 'handed off' : last.injection.length ? 'screened' : 'answered'
     setLastRun((m) => ({ ...m, [sc.id]: res }))
   }
@@ -104,17 +124,18 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
     setNotice(null)
     if (listening) { recRef.current?.stop(); return }
     const rec = getSpeechRecognition()
-    if (!rec) { setNotice('Voice input needs Chrome or Edge.'); return }
+    if (!rec) { setNotice("Voice isn't supported in this browser. Type your message instead (voice works best in Chrome)."); inputRef.current?.focus(); return }
     rec.lang = t.voice.locale; rec.interimResults = true; rec.continuous = false
     rec.onresult = (ev) => {
       let s = ''
       for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript
       setText(s)
-      if (ev.results[ev.results.length - 1]?.isFinal) void submit(s)
+      if (ev.results[ev.results.length - 1]?.isFinal) void submit(s, 'voice')
     }
-    rec.onerror = (ev) => setNotice(ev.error === 'not-allowed' ? 'Microphone permission was denied.' : `Voice input error: ${ev.error}`)
+    rec.onerror = (ev) => { logRef.current?.error(`speech: ${ev.error}`); setNotice(ev.error === 'not-allowed' ? 'Microphone permission was denied. You can type instead.' : `Voice input error: ${ev.error}. You can type instead.`) }
     rec.onend = () => setListening(false)
-    recRef.current = rec; setListening(true); rec.start()
+    recRef.current = rec; setListening(true)
+    try { rec.start() } catch (e) { setListening(false); logRef.current?.error(`speech start: ${e instanceof Error ? e.message : String(e)}`); setNotice('Could not start the microphone. You can type instead.') }
   }
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') { e.preventDefault(); void submit() }
@@ -129,6 +150,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         <button type="button" role="tab" aria-selected={desk === 'call'} onClick={() => setDesk('call')}>Test call</button>
         <button type="button" role="tab" aria-selected={desk === 'ask'} onClick={() => setDesk('ask')}>Ask the receptionist</button>
       </div>
+      {desk === 'call' && <DemoIntro t={t} speechOk={speechOk} busy={Boolean(call?.busy)} onTry={(q) => void submit(q, 'chip')} />}
       {desk === 'ask' ? <KnowledgeView tenantId={tenantId} /> : (
     <div className="runner">
       <section className="sc" aria-label="Scenarios">
@@ -157,7 +179,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         </div>
         <div className="turns" aria-live="polite">
           {!call ? (
-            <div className="empty" style={{ marginTop: 48 }}><h2>Place a test call to {brand(t)}</h2><p>Pick a scenario on the left, or type what a caller would say. Each turn shows the hand-offs, tools and time spent per agent.</p></div>
+            <div className="empty" style={{ marginTop: 32 }}><h2>Talk to {t.voice.agentName}, the receptionist at {brand(t)}</h2><p>Type below (or press Mic in Chrome) as if you were calling. Each turn also shows the hand-offs, tools and time spent per agent.</p></div>
           ) : (
             <>
               <div className="greet"><b>{t.voice.agentName}</b>{call.greeting}</div>
@@ -168,6 +190,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
                 </div>
               ))}
               {notes.filter((n) => n.after === 0).map((n, j) => <div key={j} className="turn" style={{ color: 'var(--warn)' }}><span className="n">··</span><div>{n.text}</div><span /></div>)}
+              {call.turns.length > 0 && !call.busy && <FeedbackCard key={tenantId} onSend={(f) => logRef.current?.feedback(f) ?? Promise.resolve(false)} />}
             </>
           )}
           <div ref={endRef} />
@@ -175,8 +198,9 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         <div className="cmd">
           <form className="cmdbox" onSubmit={(e) => { e.preventDefault(); void submit() }}>
             <label htmlFor="sb-input" className="p">caller ›</label>
-            <input id="sb-input" ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder="Type what the caller says…" maxLength={500} autoComplete="off" />
-            <button type="button" className={`btn ${listening ? 'acc' : ''}`} onClick={toggleMic} aria-pressed={listening}><Mic size={13} /> {listening ? 'Listening' : 'Mic'}</button>
+            <input id="sb-input" ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder={speechOk ? 'Type what you would say, or press Mic…' : 'Type what you would say to the receptionist…'} maxLength={500} autoComplete="off" enterKeyHint="send" />
+            <button type="submit" className="btn send-btn" disabled={!text.trim() || Boolean(call?.busy)}>Send</button>
+            <button type="button" className={`btn ${listening ? 'acc' : ''}`} onClick={toggleMic} aria-pressed={listening} title={speechOk ? 'Speak (Chrome works best)' : 'Voice not supported in this browser'}><Mic size={13} /> {listening ? 'Listening' : 'Mic'}</button>
           </form>
           <div className="cmdhint" role={notice ? 'alert' : undefined}>
             {notice ? <span style={{ color: 'var(--warn)' }}>{notice}</span> : <><span><kbd>↵</kbd> send</span><span><kbd>⌥↑</kbd> repeat last</span><span><kbd>⌘M</kbd> mic</span><span><kbd>⌘.</kbd> silence 7 s</span><span>SAMPLE business · mock responder</span></>}
