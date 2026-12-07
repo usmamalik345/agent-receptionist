@@ -1,4 +1,5 @@
 import { engineeringView, latencyReport } from './engineeringFacts'
+import { RagReportPanel } from './RagReportPanel'
 
 export function EngineeringView() {
   const m = engineeringView(latencyReport)
@@ -40,6 +41,7 @@ export function EngineeringView() {
           </div>
         </section>
       </div>
+      <RagReportPanel />
     </div>
   )
 }

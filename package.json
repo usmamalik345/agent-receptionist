@@ -35,6 +35,7 @@
     "test:concurrency": "tsx scripts/concurrency.mts",
     "eval:platform:gate": "tsx scripts/platform-eval.mts --gate",
     "latency:eval": "tsx scripts/llm-latency-harness.mts",
+    "eval:rag": "tsx scripts/rag-eval.mts",
     "db:migrate": "tsx scripts/db.mts migrate",
     "db:seed": "tsx scripts/db.mts seed",
     "db:user": "tsx scripts/db.mts user",
