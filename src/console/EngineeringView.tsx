@@ -1,8 +1,10 @@
 import { engineeringView, latencyReport } from './engineeringFacts'
+import { realLatencyReport, realLatencyView } from './realLatency'
 import { RagReportPanel } from './RagReportPanel'
 
 export function EngineeringView() {
   const m = engineeringView(latencyReport)
+  const real = realLatencyView(realLatencyReport)
   const kpis: Array<[string, string, string]> = [
     [m.casesLabel, m.casesValue, 'scripted regression'],
     [m.turnsLabel, m.turnsValue, 'scripted regression'],
@@ -32,6 +34,20 @@ export function EngineeringView() {
             <div className="bd"><p className="eng-body">{m.latencyBody}</p></div>
           </section>
         </div>
+        {real.valid && (
+          <section className="sec" aria-label={real.title}>
+            <header><div><h3>{real.title}</h3><p className="mono">{real.sourceFile}</p></div></header>
+            <div className="bd">
+              <p className="eng-body">{real.detail}</p>
+              <div className="kpis cols-4" aria-label="Real Gemini latency">
+                {real.kpis.map(([label, value, note]) => (
+                  <div className="kpi" key={label}><b>{value}</b><span>{label}</span><small>{note}</small></div>
+                ))}
+              </div>
+              {real.lines.map((line) => <p className="eng-body" key={line}>{line}</p>)}
+            </div>
+          </section>
+        )}
         <section className="sec">
           <header><div><h3>What the numbers are</h3><p>One committed run. Not a live chart.</p></div></header>
           <div className="bd">

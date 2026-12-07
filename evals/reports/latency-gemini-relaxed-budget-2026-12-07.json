@@ -1,0 +1,74 @@
+{
+  "measured_at": "2026-12-07T12:56:00.254Z",
+  "mode": "gemini",
+  "calls_provider": true,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "small_model": "gemini-flash-lite-latest",
+  "note": "LLM_PROVIDER=gemini. Client: LLM_PROVIDER=gemini",
+  "node": "v24.22.1",
+  "os": "linux 6.12.113+ x64",
+  "pace_ms": 3000,
+  "limit": null,
+  "run_elapsed_ms": 265846,
+  "latency_definition": "Wall clock of Platform.turn: caller text in, reply text out, in this process. No HTTP server, speech-to-text, text-to-speech, or phone network. When mode is mock, no model API is called and the mock client adds no artificial delay.",
+  "percentile": "nearest rank, index = ceil(p/100*n)-1, same as scripts/platform-eval.mts; milliseconds rounded to 2 decimal places",
+  "what_a_pass_means": "Every scripted expectation on that case matched. This is a regression check against cases in the repo, not an accuracy score on real callers.",
+  "provider_stats": {
+    "requests": 53,
+    "errors": 7,
+    "http429": 0,
+    "prompt_tokens": 9197,
+    "completion_tokens": 1094
+  },
+  "ladder_config": {
+    "first_audio_budget_ms": 6000,
+    "headroom_ms": 150,
+    "fallback_timeout_ms": 8000
+  },
+  "platform": {
+    "file": "evals/platform.jsonl",
+    "cases": 297,
+    "cases_passed": 294,
+    "turns": 737,
+    "turns_passed": 734,
+    "model_turns": 46,
+    "ladder_fallback_turns": 7,
+    "turn_latency_ms": {
+      "p50": 0.29,
+      "p95": 635.62,
+      "n": 737
+    },
+    "model_turn_latency_ms": {
+      "p50": 1101.31,
+      "p95": 10716.64,
+      "n": 46
+    },
+    "llm_ttft_ms": {
+      "p50": 585,
+      "p95": 4754,
+      "n": 46
+    },
+    "failures": [
+      {
+        "id": "mm-dental-care:faq",
+        "failures": [
+          "t1 \"Is there parking?\": missing /Parking details aren't in my notes/ -> \"I don't have the parking details in my notes, so I'll ask the team to confirm the best place to park.\""
+        ]
+      },
+      {
+        "id": "oakwood-family-dental:faq",
+        "failures": [
+          "t1 \"Is there parking?\": missing /There's free parking behind the practice\\./ -> \"Yes, there's free parking available behind the practice.\""
+        ]
+      },
+      {
+        "id": "parkside-dental-care:faq",
+        "failures": [
+          "t1 \"Is there parking?\": missing /There's free parking behind the practice\\./ -> \"Yes, there's free parking available behind the practice.\""
+        ]
+      }
+    ]
+  },
+  "contrib": []
+}
