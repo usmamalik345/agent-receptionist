@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PRACTICE, runTurn, checkLimits, _resetLimits, slotsFor, MAX_TURNS_PER_SESSION, POST } from '../api/chat.ts'
+import { PRACTICE, runTurn, checkLimits, _resetLimits, _resetCooldown, slotsFor, MAX_TURNS_PER_SESSION, POST } from '../api/chat.ts'
 
 const env = { LLM_PROVIDER: 'gemini', LLM_API_KEY: 'test-key', LLM_MODEL: 'test-model' }
 const NOW = new Date('2026-12-08T10:00:00Z') // Tuesday 10:00 London
@@ -88,4 +88,23 @@ test('POST validates tenant and returns 503 without a configured model', async (
   assert.equal((await POST(mk({ sid: 'abcdefgh1', tenant: 'mm-dental-care', text: 'hi' }))).status, 503)
   Object.assign(process.env, saved)
   _resetLimits()
+})
+
+test('falls back to the second model on 429 and then skips the cooling primary', async () => {
+  _resetCooldown()
+  const env2 = { ...env, FALLBACK_LLM_PROVIDER: 'gemini', FALLBACK_LLM_API_KEY: 'k2', FALLBACK_LLM_MODEL: 'fb-model' }
+  const seen: string[] = []
+  const f = async (_url: string, init: { body: string }) => {
+    const m = JSON.parse(init.body).model as string
+    seen.push(m)
+    if (m === 'test-model') return { ok: false, status: 429, json: async () => ({}), text: async () => 'rate limit' }
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { role: 'assistant', content: 'Hello.' }, finish_reason: 'stop' }] }), text: async () => '' }
+  }
+  const r1 = await runTurn([], 'hi', { env: env2, now: NOW, fetchImpl: f })
+  assert.equal(r1.model, 'fb-model')
+  assert.match(r1.fallback!, /429/)
+  const r2 = await runTurn([], 'hi', { env: env2, now: NOW, fetchImpl: f })
+  assert.equal(r2.model, 'fb-model')
+  assert.deepEqual(seen, ['test-model', 'fb-model', 'fb-model'])
+  _resetCooldown()
 })

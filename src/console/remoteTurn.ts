@@ -7,7 +7,7 @@ import type { TurnResult } from './engine'
 
 export const MODEL_TENANTS = new Set(['mm-dental-care'])
 
-export interface ModelMeta { engine: 'model'; model: string; llmMs: number; firstCallMs: number | null; modelCalls: number; serverMs: number; turnsLeft: number }
+export interface ModelMeta { engine: 'model'; model: string; llmMs: number; firstCallMs: number | null; modelCalls: number; serverMs: number; turnsLeft: number; fallback: string | null }
 export type ModelTurnResult = TurnResult & { modelMeta?: ModelMeta }
 
 /** Last failed model turn's error code (read by the logger). */
@@ -52,6 +52,6 @@ export async function modelTurn(args: { callId: string; tenantId: string; turnNo
     injection: [], booking: booking ? { ref: booking.ref, kind: 'appointment' } : null, pendingConfirmation: false,
     tokens,
     trace: { type: 'turn', trace_id: `${args.callId}:${args.turnNo}`, call_id: args.callId, turn_id: args.turnNo, ts: new Date().toISOString(), spans, llm_ttft_ms: b.firstCallMs ?? null, tokens, tool_calls: tools.map((x) => ({ tool: x.tool, ok: x.ok })) } as unknown as TurnResult['trace'],
-    modelMeta: { engine: 'model', model: String(b.model ?? ''), llmMs, firstCallMs: (b.firstCallMs as number | null) ?? null, modelCalls: Number(b.modelCalls ?? 0), serverMs, turnsLeft: Number(b.turnsLeft ?? 0) },
+    modelMeta: { engine: 'model', model: String(b.model ?? ''), llmMs, firstCallMs: (b.firstCallMs as number | null) ?? null, modelCalls: Number(b.modelCalls ?? 0), serverMs, turnsLeft: Number(b.turnsLeft ?? 0), fallback: (b.fallback as string | null) ?? null },
   } as ModelTurnResult
 }

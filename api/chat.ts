@@ -1,7 +1,7 @@
 /**
  * POST /api/chat: the public demo's real-model receptionist turn.
  * The browser sends the conversation so far; this function runs the LLM (the project's own
- * LLM_PROVIDER / LLM_BASE_URL / LLM_MODEL / LLM_API_KEY, a free-tier key) with function calling over
+ * LLM_PROVIDER / LLM_BASE_URL / LLM_MODEL / LLM_API_KEY, free tier; optional FALLBACK_LLM_* used on 429 / timeout) with function calling over
  * the demo practice's published facts, and returns the reply plus tool calls, hand-off and timings.
  * Nothing is booked or sent anywhere: book_appointment and handoff_to_human only return demo results.
  *
@@ -26,7 +26,7 @@ const GLOBAL_10MIN = 60
 const GLOBAL_DAY = Number(process.env.DEMO_CHAT_DAILY_CAP || 400) || 400
 const MAX_MODEL_CALLS = 3
 const MAX_OUTPUT_TOKENS = 260
-const CALL_TIMEOUT_MS = 8000
+const CALL_TIMEOUT_MS = 9000
 const SID = /^[a-z0-9-]{8,64}$/i
 const ALLOWED_ORIGIN = /^https:\/\/(agent-receptionist[a-z0-9-]*\.vercel\.app)$|^http:\/\/localhost(:\d+)?$/
 const INSTANCE = Math.random().toString(36).slice(2, 8)
@@ -162,13 +162,20 @@ export function systemPrompt(now = new Date()): string {
 // ---- model call (OpenAI-compatible /chat/completions; Groq or Gemini free tier) ----
 const DEFAULT_BASE: Record<string, string> = { groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai' }
 const DEFAULT_MODEL: Record<string, string> = { groq: 'openai/gpt-oss-20b', gemini: 'gemini-flash-lite-latest' }
-export function modelConfig(env: Record<string, string | undefined> = process.env) {
-  const provider = (env.LLM_PROVIDER || '').toLowerCase()
-  const baseUrl = env.LLM_BASE_URL || DEFAULT_BASE[provider] || ''
-  const model = env.LLM_MODEL || DEFAULT_MODEL[provider] || ''
-  const key = env.LLM_API_KEY || (provider === 'gemini' ? env.GEMINI_API_KEY : provider === 'groq' ? env.GROQ_API_KEY : undefined) || ''
+export type ModelConfig = { provider: string; baseUrl: string; model: string; key: string; ready: boolean }
+/** prefix '' = primary (LLM_*), 'FALLBACK_' = fallback (FALLBACK_LLM_*; GEMINI_API_KEY is accepted for a gemini fallback). */
+export function modelConfig(env: Record<string, string | undefined> = process.env, prefix = ''): ModelConfig {
+  const provider = (env[`${prefix}LLM_PROVIDER`] || '').toLowerCase()
+  const baseUrl = env[`${prefix}LLM_BASE_URL`] || DEFAULT_BASE[provider] || ''
+  const model = env[`${prefix}LLM_MODEL`] || DEFAULT_MODEL[provider] || ''
+  const key = env[`${prefix}LLM_API_KEY`] || (provider === 'gemini' ? env.GEMINI_API_KEY : provider === 'groq' ? env.GROQ_API_KEY : undefined) || ''
   return { provider: provider || 'unknown', baseUrl, model, key, ready: Boolean(baseUrl && model && key && provider !== 'mock') }
 }
+export function modelChain(env: Record<string, string | undefined> = process.env): ModelConfig[] {
+  return [modelConfig(env), modelConfig(env, 'FALLBACK_')].filter((c) => c.ready)
+}
+/** After a 429 a provider is skipped until its cool-down ends (per instance), so callers go straight to the fallback. */
+const coolUntil = new Map<string, number>()
 
 type Msg = { role: 'system' | 'user' | 'assistant' | 'tool'; content: string | null; tool_calls?: Array<{ id: string; type: string; function: { name: string; arguments: string } }>; tool_call_id?: string; [k: string]: unknown }
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; text(): Promise<string> }>
@@ -176,11 +183,36 @@ type FetchLike = (url: string, init: { method: string; headers: Record<string, s
 export interface ChatResult {
   text: string; model: string; provider: string; modelCalls: number; llmMs: number; firstCallMs: number | null
   tokens: { prompt: number; completion: number }; facts: TurnFacts; finish: string
+  /** why the primary model was skipped for this turn (e.g. llm_http_429), null when it answered */
+  fallback: string | null
 }
 
+const retriable = (m: string) => /llm_http_(429|5\d\d)|abort|timeout|fetch failed|llm_empty/i.test(m)
+
 export async function runTurn(history: Array<{ role: 'user' | 'assistant'; content: string }>, text: string, opts: { fetchImpl?: FetchLike; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<ChatResult> {
-  const cfg = modelConfig(opts.env)
-  if (!cfg.ready) throw new Error('model_not_configured')
+  const chain = modelChain(opts.env)
+  if (!chain.length) throw new Error('model_not_configured')
+  let fallback: string | null = null
+  let lastErr: unknown = null
+  for (const [i, cfg] of chain.entries()) {
+    const id = `${cfg.provider}:${cfg.model}`
+    if ((coolUntil.get(id) ?? 0) > Date.now() && i < chain.length - 1) { fallback = fallback ?? `${id} cooling_down`; continue }
+    try {
+      const r = await runTurnWith(cfg, history, text, opts)
+      return { ...r, fallback }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : String(e)
+      if (/llm_http_429/.test(m)) coolUntil.set(id, Date.now() + 60_000)
+      lastErr = e
+      fallback = `${id} ${m.slice(0, 40)}`
+      if (!retriable(m)) throw e
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('model_error')
+}
+export function _resetCooldown() { coolUntil.clear() }
+
+async function runTurnWith(cfg: ModelConfig, history: Array<{ role: 'user' | 'assistant'; content: string }>, text: string, opts: { fetchImpl?: FetchLike; now?: Date }): Promise<Omit<ChatResult, 'fallback'>> {
   const doFetch = opts.fetchImpl ?? (globalThis.fetch as unknown as FetchLike)
   const reasoning = /gpt-oss/i.test(cfg.model)
   const msgs: Msg[] = [{ role: 'system', content: systemPrompt(opts.now) }, ...history.map((m) => ({ role: m.role, content: m.content })), { role: 'user', content: text }]
@@ -294,9 +326,9 @@ export async function POST(request: Request): Promise<Response> {
     const r = await runTurn(history, text)
     const ms = Math.round(performance.now() - t0)
     // Runtime log line per real-model turn (no caller text, no IP).
-    console.log(JSON.stringify({ ev: 'demo_chat_turn', sid: sid.slice(0, 8), internal: body.internal === true, turn: userTurns + 1, ms, llmMs: r.llmMs, firstCallMs: r.firstCallMs, modelCalls: r.modelCalls, model: r.model, tools: r.facts.tools.map((x) => `${x.tool}:${x.ok ? 'ok' : 'fail'}`), handoff: r.facts.handoff, booked: Boolean(r.facts.booking), tokIn: r.tokens.prompt, tokOut: r.tokens.completion }))
+    console.log(JSON.stringify({ ev: 'demo_chat_turn', sid: sid.slice(0, 8), internal: body.internal === true, turn: userTurns + 1, ms, llmMs: r.llmMs, firstCallMs: r.firstCallMs, modelCalls: r.modelCalls, model: r.model, tools: r.facts.tools.map((x) => `${x.tool}:${x.ok ? 'ok' : 'fail'}`), handoff: r.facts.handoff, booked: Boolean(r.facts.booking), tokIn: r.tokens.prompt, tokOut: r.tokens.completion, fallback: r.fallback }))
     return json(200, {
-      ok: true, engine: 'model', text: r.text, model: r.model, provider: r.provider, ms, llmMs: r.llmMs, firstCallMs: r.firstCallMs, modelCalls: r.modelCalls,
+      ok: true, engine: 'model', text: r.text, model: r.model, provider: r.provider, fallback: r.fallback, ms, llmMs: r.llmMs, firstCallMs: r.firstCallMs, modelCalls: r.modelCalls,
       tools: r.facts.tools, handoff: r.facts.handoff, booking: r.facts.booking, tokens: r.tokens, turnsLeft: MAX_TURNS_PER_SESSION - userTurns - 1,
     }, { 'x-demo-rl': rl })
   } catch (e) {
@@ -308,6 +340,6 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export function GET(): Response {
-  const c = modelConfig()
-  return json(200, { ok: true, live: c.ready && process.env.DEMO_CHAT_DISABLED !== '1', model: c.ready ? c.model : null, maxTurns: MAX_TURNS_PER_SESSION })
+  const chain = modelChain()
+  return json(200, { ok: true, live: chain.length > 0 && process.env.DEMO_CHAT_DISABLED !== '1', models: chain.map((c) => c.model), maxTurns: MAX_TURNS_PER_SESSION })
 }

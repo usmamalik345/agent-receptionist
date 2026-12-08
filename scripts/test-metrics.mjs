@@ -64,6 +64,7 @@ const m = {
   modelHandoffTurns: mt.filter((t) => t.escalated).length, modelHandoffRate: pct(mt.filter((t) => t.escalated).length, mt.length),
   toolsUsed: count(mt.flatMap((t) => t.tools ?? [])), avgModelCallsPerTurn: mt.length ? +(mt.reduce((a, t) => a + (t.modelCalls ?? 0), 0) / mt.length).toFixed(2) : null,
   tokens: { in: mt.reduce((a, t) => a + (t.tokIn ?? 0), 0), out: mt.reduce((a, t) => a + (t.tokOut ?? 0), 0) },
+  modelFallbackTurns: mt.filter((t) => t.fallback).length,
   turnErrors: turnErrors.slice(0, 10),
 }
 
@@ -81,6 +82,6 @@ console.log(`Feedback: ${m.feedback}; avg rating ${m.avgRating ?? 'n/a'} (n=${m.
 console.log(`Wrong-answer reports: ${m.wrongAnswerReports}${m.wrongAnswerTexts.length ? '\n  - ' + m.wrongAnswerTexts.join('\n  - ') : ''}`)
 console.log(`Devices: ${kv(m.devices)}; browsers: ${kv(m.browsers)}; voice used in ${m.voiceUsedSessions} session(s)`)
 console.log(`Real-model turns: ${m.modelTurns}/${m.turns} (${m.modelTurnRate}); models ${kv(m.models)}; model time p50 ${m.modelLatencyMs.p50 ?? 'n/a'} ms, p95 ${m.modelLatencyMs.p95 ?? 'n/a'} ms (n=${m.modelLatencyMs.n}); avg model calls/turn ${m.avgModelCallsPerTurn ?? 'n/a'}`)
-console.log(`  tool used in ${m.modelToolTurns} (${m.modelToolRate}): ${kv(m.toolsUsed)}; handed off ${m.modelHandoffTurns} (${m.modelHandoffRate}); tokens in ${m.tokens.in}, out ${m.tokens.out}`)
+console.log(`  tool used in ${m.modelToolTurns} (${m.modelToolRate}): ${kv(m.toolsUsed)}; handed off ${m.modelHandoffTurns} (${m.modelHandoffRate}); tokens in ${m.tokens.in}, out ${m.tokens.out}; answered by fallback model ${m.modelFallbackTurns}`)
 console.log(`Turn errors (incl. rate limits): ${kv(m.turnErrors)}`)
 console.log(`Top errors: ${m.topErrors.length ? '\n  ' + m.topErrors.map(([e, n]) => `${n}x ${e}`).join('\n  ') : 'none'}`)

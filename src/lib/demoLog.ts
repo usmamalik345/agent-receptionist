@@ -11,7 +11,7 @@ export interface LogTurn {
   refusal: boolean; booking: boolean; bookingRef: string | null; tool: boolean; tools: string[]; decisions: string[]
   escalated: boolean; injection: boolean; error: string | null
   /** 'model' = real LLM via /api/chat; 'rules' = in-browser engine */
-  engine?: 'model' | 'rules'; model?: string | null; llmMs?: number | null; firstCallMs?: number | null; modelCalls?: number | null; serverMs?: number | null; tokIn?: number | null; tokOut?: number | null
+  engine?: 'model' | 'rules'; model?: string | null; llmMs?: number | null; firstCallMs?: number | null; modelCalls?: number | null; serverMs?: number | null; tokIn?: number | null; tokOut?: number | null; fallback?: string | null
 }
 export interface LogSession {
   sid: string; vid: string; tenant: string; page: string

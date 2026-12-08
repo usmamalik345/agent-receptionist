@@ -47,7 +47,7 @@ function TurnRow({ x, i, agentName }: { x: Turn; i: number; agentName: string })
 function modelFields(r: TurnResult | null) {
   const m = (r as ModelTurnResult | null)?.modelMeta
   if (!m) return { engine: r ? 'rules' as const : undefined }
-  return { engine: 'model' as const, model: m.model, llmMs: m.llmMs, firstCallMs: m.firstCallMs, modelCalls: m.modelCalls, serverMs: m.serverMs, tokIn: r?.tokens?.prompt ?? null, tokOut: r?.tokens?.completion ?? null }
+  return { engine: 'model' as const, model: m.model, llmMs: m.llmMs, firstCallMs: m.firstCallMs, modelCalls: m.modelCalls, serverMs: m.serverMs, tokIn: r?.tokens?.prompt ?? null, tokOut: r?.tokens?.completion ?? null, fallback: m.fallback }
 }
 
 export function TestCallView({ tenantId }: { tenantId: string }) {
