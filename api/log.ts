@@ -44,6 +44,8 @@ function cleanTurn(t: Record<string, unknown>) {
     refusal: bool(t.refusal), booking: bool(t.booking), bookingRef: str(t.bookingRef, 40), tool: bool(t.tool),
     tools: arr(t.tools, 10).map((x) => str(x, 60)), decisions: arr(t.decisions, 10).map((x) => str(x, 60)),
     escalated: bool(t.escalated), injection: bool(t.injection), error: str(t.error, 300),
+    engine: t.engine === 'model' || t.engine === 'rules' ? t.engine : null, model: str(t.model, 60),
+    llmMs: num(t.llmMs), firstCallMs: num(t.firstCallMs), modelCalls: num(t.modelCalls), serverMs: num(t.serverMs), tokIn: num(t.tokIn), tokOut: num(t.tokOut),
   }
 }
 

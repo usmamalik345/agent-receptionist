@@ -70,9 +70,6 @@ export function Layout() {
       </main>
       <footer className="no-print py-5 text-center text-xs text-[var(--text-muted)]">
         {biz.demoBadge || `Sandbox demo · ${biz.name}`}
-        {biz.slug === 'erth' && biz.hotelExtras
-          ? ` · by ${biz.hotelExtras.seller.name}`
-          : ''}
       </footer>
     </div>
   )

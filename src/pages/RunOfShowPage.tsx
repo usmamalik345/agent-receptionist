@@ -7,7 +7,7 @@ const SEGMENTS = [
   {
     clock: '0:00–3:00',
     title: 'Intro + company profile',
-    say: `“Hany, thank you for the time. I’m Usama, independent AI engineer for Gulf hospitality. You asked for product detail, a company profile, and prior work — I’ll start with a short profile on /pilot, then a live DEMO sandbox for after-hours and overflow reservations.”`,
+    say: `“Hany, thank you for the time. I build AI receptionists for Gulf hospitality. You asked for product detail, a company profile, and prior work — I’ll start with a short profile on /pilot, then a live DEMO sandbox for after-hours and overflow reservations.”`,
   },
   {
     clock: '3:00–6:00',

@@ -1105,7 +1105,7 @@ export function DashboardPage() {
                 className="btn btn-ghost text-xs"
                 disabled={waBusy || scriptRunning}
                 onClick={async () => {
-                  saveDeskWhatsAppOverride(deskWa || '+923069607679')
+                  saveDeskWhatsAppOverride(deskWa)
                   await pushRealWhatsApp({
                     guestName: 'Ahmed Al Mansoori',
                     phone: '+971 50 555 5555',

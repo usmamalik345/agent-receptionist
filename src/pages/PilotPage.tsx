@@ -4,7 +4,7 @@ import { useBusiness } from '../store/BusinessContext'
 export function PilotPage() {
   const { biz, preset } = useBusiness()
   const seller = biz.hotelExtras?.seller || {
-    name: 'Usama Malik',
+    name: 'Demo team',
     role: 'Independent AI Engineer',
     market: biz.industry === 'dental' ? 'UK dental practices' : RESORT.seller.market,
   }
@@ -52,7 +52,7 @@ export function PilotPage() {
             </p>
           </div>
         </div>
-        <p className="text-xs text-[var(--text-muted)]">Contact: {seller.name} · usmamalik344@gmail.com</p>
+        <p className="text-xs text-[var(--text-muted)]">Sample proposal for a demo business.</p>
       </section>
 
       <section className="panel p-5 space-y-2">

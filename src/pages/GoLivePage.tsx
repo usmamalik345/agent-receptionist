@@ -237,7 +237,7 @@ export function GoLivePage() {
           14 days, Opera write still off.”
         </div>
         <p className="text-xs text-[var(--text-muted)]">
-          Prepared by {RESORT.seller.name} · {RESORT.seller.role} · usmamalik344@gmail.com
+          Prepared by {RESORT.seller.name} · {RESORT.seller.role}
         </p>
       </section>
     </div>

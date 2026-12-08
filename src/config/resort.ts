@@ -50,7 +50,7 @@ export const RESORT = {
   languages: ['English', 'Arabic'] as const,
   demoBadge: 'DEMO / SAMPLE · facts from erth.ae',
   seller: {
-    name: 'Usama Malik',
+    name: 'Demo team',
     role: 'Independent AI Engineer',
     market: 'Gulf hospitality',
   },
@@ -72,7 +72,7 @@ export const RESORT = {
 export const PRICING = {
   SETUP_FEE: 'AED ____',
   MONTHLY_FEE: 'AED ____',
-  disclaimer: 'Proposal draft. Confirm with Usama before quoting',
+  disclaimer: 'Proposal draft. Confirm before quoting',
   currencyNote: 'Placeholders only. Not a formal quote.',
 } as const
 

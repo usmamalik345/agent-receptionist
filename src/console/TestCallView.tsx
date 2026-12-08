@@ -6,6 +6,7 @@ import { DemoLogger, type LogTurn } from '../lib/demoLog'
 import { DemoIntro, FeedbackCard } from './DemoIntro'
 import { brand, platform, tenantList, tenants, type TurnResult } from './engine'
 import { scenariosFor, type Scenario } from './scenarios'
+import { lastModelError, MODEL_TENANTS, type ModelTurnResult } from './remoteTurn'
 import { useConsole, type Turn } from './state'
 import { KnowledgeView } from './KnowledgeView'
 import { LiveKitCallButton } from './LiveKitCallButton'
@@ -43,6 +44,12 @@ function TurnRow({ x, i, agentName }: { x: Turn; i: number; agentName: string })
   )
 }
 
+function modelFields(r: TurnResult | null) {
+  const m = (r as ModelTurnResult | null)?.modelMeta
+  if (!m) return { engine: r ? 'rules' as const : undefined }
+  return { engine: 'model' as const, model: m.model, llmMs: m.llmMs, firstCallMs: m.firstCallMs, modelCalls: m.modelCalls, serverMs: m.serverMs, tokIn: r?.tokens?.prompt ?? null, tokOut: r?.tokens?.completion ?? null }
+}
+
 export function TestCallView({ tenantId }: { tenantId: string }) {
   const { calls, startCall, send } = useConsole()
   const t = tenants.get(tenantId)!
@@ -78,7 +85,8 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
     logRef.current?.turn({
       via, caller, agent: r?.text ?? null, ms: Math.round(ms), refusal, booking: Boolean(r?.booking), bookingRef: r?.booking?.ref ?? null,
       tool: Boolean(r && r.tools.length > 0), tools: r ? r.tools.map((x) => `${x.tool}:${x.ok ? 'ok' : 'fail'}`) : [], decisions,
-      escalated: Boolean(r?.escalated), injection: Boolean(r && r.injection.length > 0), error: r ? null : (err ?? 'turn failed'),
+      escalated: Boolean(r?.escalated), injection: Boolean(r && r.injection.length > 0), error: r ? null : (err ?? (MODEL_TENANTS.has(tenantId) ? lastModelError.code : null) ?? 'turn failed'),
+      ...modelFields(r),
     })
   }
 
@@ -161,7 +169,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
             <span className="st">{active === sc.id && call?.busy ? <span className="chip acc">running</span> : lastRun[sc.id] ? <span className={`chip ${lastRun[sc.id] === 'error' ? 'bad' : ''}`}>last: {lastRun[sc.id]}</span> : <span className="chip">not run</span>}</span>
           </button>
         ))}
-        <p style={{ marginTop: 'auto', color: 'var(--t3)', fontSize: 11.5 }}>Same wording as the release-gate evals. Runs on the real agents in this browser.</p>
+        <p style={{ marginTop: 'auto', color: 'var(--t3)', fontSize: 11.5 }}>{MODEL_TENANTS.has(tenantId) ? 'Same wording as the release-gate evals. Each line is a real model turn and counts toward the call limit.' : 'Same wording as the release-gate evals. Runs on the rules engine in this browser.'}</p>
       </section>
       <section className="conv" aria-label="Call">
         <div className="sb-bar" style={{ borderBottom: '1px solid var(--line)', minHeight: 40 }}>
@@ -174,7 +182,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
           <button className="btn" onClick={reset} disabled={!call}><RotateCcw size={13} /> New call</button>
         </div>
         <div className="eng-strip">
-          <span>Mock responder in this browser.</span>
+          <span>{MODEL_TENANTS.has(tenantId) ? 'Live AI model (server-side, rate limited). Bookings are simulated.' : 'Rules engine in this browser (no model).'}</span>
           <Link to={`/app/${tenantId}/engineering`}>How it's tested</Link>
         </div>
         <div className="turns" aria-live="polite">
@@ -203,7 +211,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
             <button type="button" className={`btn ${listening ? 'acc' : ''}`} onClick={toggleMic} aria-pressed={listening} title={speechOk ? 'Speak (Chrome works best)' : 'Voice not supported in this browser'}><Mic size={13} /> {listening ? 'Listening' : 'Mic'}</button>
           </form>
           <div className="cmdhint" role={notice ? 'alert' : undefined}>
-            {notice ? <span style={{ color: 'var(--warn)' }}>{notice}</span> : <><span><kbd>↵</kbd> send</span><span><kbd>⌥↑</kbd> repeat last</span><span><kbd>⌘M</kbd> mic</span><span><kbd>⌘.</kbd> silence 7 s</span><span>SAMPLE business · mock responder</span></>}
+            {notice ? <span style={{ color: 'var(--warn)' }}>{notice}</span> : <><span><kbd>↵</kbd> send</span><span><kbd>⌥↑</kbd> repeat last</span><span><kbd>⌘M</kbd> mic</span><span><kbd>⌘.</kbd> silence 7 s</span><span>SAMPLE business · {MODEL_TENANTS.has(tenantId) ? 'live AI model' : 'rules engine'}</span></>}
           </div>
         </div>
       </section>

@@ -33,6 +33,9 @@ const attempted = engaged.filter((s) => s.turns.some((t) => BOOK_RE.test(t.calle
 const booked = engaged.filter((s) => s.outcome?.booked || s.turns.some((t) => t.booking))
 const refusals = turns.filter((t) => t.refusal)
 const lat = turns.map((t) => t.ms).filter((x) => typeof x === 'number')
+const mt = turns.filter((t) => t.engine === 'model')
+const mtLat = mt.map((t) => t.llmMs).filter((x) => typeof x === 'number')
+const turnErrors = count(turns.filter((t) => t.error).map((t) => String(t.error).slice(0, 60)))
 const ratings = feedback.map((f) => f.rating).filter((x) => typeof x === 'number')
 const wrong = feedback.filter((f) => f.wrongAnswer === true)
 const errors = count(sessions.flatMap((s) => s.errors ?? []).map((e) => e.replace(/\d{3,}/g, 'N').slice(0, 120)))
@@ -55,6 +58,13 @@ const m = {
   wrongAnswerReports: wrong.length, wrongAnswerTexts: wrong.map((f) => f.wrongText).filter(Boolean),
   devices: count(sessions.map((s) => s.device)), browsers: count(sessions.map((s) => s.browser)), voiceUsedSessions: sessions.filter((s) => s.voiceUsed).length,
   topErrors: errors.slice(0, 10),
+  modelTurns: mt.length, modelTurnRate: pct(mt.length, turns.length), models: count(mt.map((t) => t.model || '?')),
+  modelLatencyMs: { p50: quant(mtLat, 0.5), p95: quant(mtLat, 0.95), max: mtLat.length ? Math.max(...mtLat) : null, n: mtLat.length },
+  modelToolTurns: mt.filter((t) => t.tool).length, modelToolRate: pct(mt.filter((t) => t.tool).length, mt.length),
+  modelHandoffTurns: mt.filter((t) => t.escalated).length, modelHandoffRate: pct(mt.filter((t) => t.escalated).length, mt.length),
+  toolsUsed: count(mt.flatMap((t) => t.tools ?? [])), avgModelCallsPerTurn: mt.length ? +(mt.reduce((a, t) => a + (t.modelCalls ?? 0), 0) / mt.length).toFixed(2) : null,
+  tokens: { in: mt.reduce((a, t) => a + (t.tokIn ?? 0), 0), out: mt.reduce((a, t) => a + (t.tokOut ?? 0), 0) },
+  turnErrors: turnErrors.slice(0, 10),
 }
 
 if (AS_JSON) { console.log(JSON.stringify(m, null, 2)); process.exit(0) }
@@ -70,4 +80,7 @@ console.log(`Turn latency: p50 ${m.latencyMs.p50 ?? 'n/a'} ms, p95 ${m.latencyMs
 console.log(`Feedback: ${m.feedback}; avg rating ${m.avgRating ?? 'n/a'} (n=${m.ratings}); speed ${kv(m.speed)}; booking done ${kv(m.bookingDoneReported)}`)
 console.log(`Wrong-answer reports: ${m.wrongAnswerReports}${m.wrongAnswerTexts.length ? '\n  - ' + m.wrongAnswerTexts.join('\n  - ') : ''}`)
 console.log(`Devices: ${kv(m.devices)}; browsers: ${kv(m.browsers)}; voice used in ${m.voiceUsedSessions} session(s)`)
+console.log(`Real-model turns: ${m.modelTurns}/${m.turns} (${m.modelTurnRate}); models ${kv(m.models)}; model time p50 ${m.modelLatencyMs.p50 ?? 'n/a'} ms, p95 ${m.modelLatencyMs.p95 ?? 'n/a'} ms (n=${m.modelLatencyMs.n}); avg model calls/turn ${m.avgModelCallsPerTurn ?? 'n/a'}`)
+console.log(`  tool used in ${m.modelToolTurns} (${m.modelToolRate}): ${kv(m.toolsUsed)}; handed off ${m.modelHandoffTurns} (${m.modelHandoffRate}); tokens in ${m.tokens.in}, out ${m.tokens.out}`)
+console.log(`Turn errors (incl. rate limits): ${kv(m.turnErrors)}`)
 console.log(`Top errors: ${m.topErrors.length ? '\n  ' + m.topErrors.map(([e, n]) => `${n}x ${e}`).join('\n  ') : 'none'}`)

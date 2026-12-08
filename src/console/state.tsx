@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { platform, type TurnResult } from './engine'
+import { MODEL_TENANTS, modelTurn } from './remoteTurn'
 
 export type CallState = ReturnType<typeof platform.callState>
 export interface Turn { id: string; say: string; at: number; ms?: number; result?: TurnResult; error?: string }
@@ -58,9 +59,17 @@ export function ConsoleState({ children }: { children: ReactNode }) {
     update(callId, (c) => ({ ...c, busy: true, turns: [...c.turns, turn] }))
     const t0 = performance.now()
     try {
-      const r = await platform.turn(call.tenantId, callId, text)
+      const remote = MODEL_TENANTS.has(call.tenantId)
+      const history = remote
+        ? [{ role: 'assistant' as const, content: call.greeting }, ...call.turns.filter((x) => x.result).flatMap((x) => [{ role: 'user' as const, content: x.say }, { role: 'assistant' as const, content: x.result!.text }])]
+        : []
+      const r = remote ? await modelTurn({ callId, tenantId: call.tenantId, turnNo: call.turns.length + 1, text, history }) : await platform.turn(call.tenantId, callId, text)
       const ms = performance.now() - t0
-      update(callId, (c) => ({ ...c, busy: false, state: platform.callState(c.tenantId, c.id), turns: c.turns.map((x) => (x.id === turn.id ? { ...x, ms, result: r } : x)) }))
+      update(callId, (c) => {
+        const base = remote ? c.state : platform.callState(c.tenantId, c.id)
+        const state = remote ? { ...base, turn: base.turn + 1, escalated: base.escalated || r.escalated, booked: r.booking ? { ref: r.booking.ref } : base.booked } : base
+        return { ...c, busy: false, state, turns: c.turns.map((x) => (x.id === turn.id ? { ...x, ms, result: r } : x)) }
+      })
       if (r.booking) setVersion((v) => v + 1)
       return r
     } catch (e) {
