@@ -44,7 +44,8 @@ test('tool loop: model calls get_hours then answers; tools and timings reported'
 test('booking needs caller_confirmed and a free slot; handoff is flagged', async () => {
   const slot = slotsFor('2026-12-09', 'Uppingham Road', NOW).slots[0]
   const calls: Call[] = []
-  const r = await runTurn([], 'yes please', { env, now: NOW, fetchImpl: fakeFetch([
+  const hist = [{ role: 'user' as const, content: 'Check-up at Uppingham Road tomorrow please, my name is Test, number 07000 000000' }, { role: 'assistant' as const, content: 'Check-up, Uppingham Road, Wednesday 9 December. Shall I book it?' }]
+  const r = await runTurn(hist, 'yes please', { env, now: NOW, fetchImpl: fakeFetch([
     { role: 'assistant', content: null, tool_calls: [
       { id: 'a', type: 'function', function: { name: 'book_appointment', arguments: JSON.stringify({ treatment: 'Check-up', location: 'Uppingham Road', date: '2026-12-09', time: slot, name: 'Test', phone: '07000 000000', caller_confirmed: false }) } },
       { id: 'b', type: 'function', function: { name: 'book_appointment', arguments: JSON.stringify({ treatment: 'Check-up', location: 'Uppingham Road', date: '2026-12-09', time: slot, name: 'Test', phone: '07000 000000', caller_confirmed: true }) } },
@@ -107,4 +108,13 @@ test('falls back to the second model on 429 and then skips the cooling primary',
   assert.equal(r2.model, 'fb-model')
   assert.deepEqual(seen, ['test-model', 'fb-model', 'fb-model'])
   _resetCooldown()
+})
+
+test('booking is refused when the caller never gave the name/phone or did not say yes', async () => {
+  const { bookingProblem } = await import('../api/chat.ts')
+  const a = { name: 'John Smith', phone: '07123 456789' }
+  assert.match(bookingProblem(a, { userTexts: ['book me tomorrow'], lastUser: 'yes' })!, /phone_not_given/)
+  assert.match(bookingProblem(a, { userTexts: ['my number is 07123456789'], lastUser: 'yes' })!, /name_not_given/)
+  assert.match(bookingProblem(a, { userTexts: ['john, 07123 456789'], lastUser: 'tomorrow morning' })!, /confirmation_required/)
+  assert.equal(bookingProblem(a, { userTexts: ['john, 07123 456789', 'haan theek hai'], lastUser: 'haan theek hai' }), null)
 })
