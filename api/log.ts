@@ -59,7 +59,15 @@ function cleanSession(s: Record<string, unknown>) {
     calls: num(s.calls), turns: arr(s.turns, 80).map((t) => cleanTurn((t ?? {}) as Record<string, unknown>)),
     outcome: { booked: bool(o.booked), refs: arr(o.refs, 10).map((x) => str(x, 40)) },
     errors: arr(s.errors, 25).map((e) => str(e, 300)),
+    ...(s.ui && typeof s.ui === 'object' ? { ui: cleanUi(s.ui as Record<string, unknown>) } : {}),
   }
+}
+
+const UI_EVENTS = ['start_chat', 'chip'] as const
+function cleanUi(u: Record<string, unknown>) {
+  const out: Record<string, number> = {}
+  for (const k of UI_EVENTS) { const n = num(u[k]); if (n !== null && n > 0) out[k] = Math.min(Math.round(n), 1000) }
+  return out
 }
 
 function cleanFeedback(f: Record<string, unknown>) {

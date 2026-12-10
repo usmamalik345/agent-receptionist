@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getSpeechRecognition, speakText, stopSpeaking, type SpeechRecognitionLike } from '../lib/speech'
 import { DemoLogger, type LogTurn } from '../lib/demoLog'
-import { DemoIntro, FeedbackCard } from './DemoIntro'
+import { ChatStarter, DemoIntro, FeedbackCard } from './DemoIntro'
 import { brand, platform, tenantList, tenants, type TurnResult } from './engine'
 import { scenariosFor, type Scenario } from './scenarios'
 import { lastModelError, MODEL_TENANTS, type ModelTurnResult } from './remoteTurn'
@@ -67,10 +67,12 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
   const [prevTenant, setPrevTenant] = useState(tenantId)
   if (prevTenant !== tenantId) { setPrevTenant(tenantId); setCallId(null); setActive(null); setNotes([]) }
   const call = calls.find((c) => c.id === callId) ?? null
+  // Same wording as the greeting a real call opens with (server orchestrator); shown before any call exists, never logged.
+  const previewGreeting = `Hi, you're through to ${brand(t)}, this is ${t.voice.agentName}. How can I help?`
   const inputRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const recRef = useRef<SpeechRecognitionLike | null>(null)
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [call?.turns.length, call?.busy])
+  useEffect(() => { if (call?.turns.length) endRef.current?.scrollIntoView({ block: 'end' }) }, [call?.turns.length, call?.busy])
   useEffect(() => () => stopSpeaking(), [])
   const speechOk = typeof window !== 'undefined' && Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition)
   const logRef = useRef<DemoLogger | null>(null)
@@ -122,6 +124,14 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
     const res = !last ? 'error' : last.booking ? 'booked' : last.escalated ? 'handed off' : last.injection.length ? 'screened' : 'answered'
     setLastRun((m) => ({ ...m, [sc.id]: res }))
   }
+  /** Primary call to action: put the cursor in the message box. Logged as a UI event, never as a turn. */
+  function startChat() {
+    logRef.current?.ui('start_chat')
+    const el = inputRef.current
+    if (!el) return
+    el.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
   function reset() { stopSpeaking(); setCallId(null); setActive(null); setNotes([]); inputRef.current?.focus() }
   function silence() {
     const c = ensureCall()
@@ -158,7 +168,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         <button type="button" role="tab" aria-selected={desk === 'call'} onClick={() => setDesk('call')}>Test call</button>
         <button type="button" role="tab" aria-selected={desk === 'ask'} onClick={() => setDesk('ask')}>Ask the receptionist</button>
       </div>
-      {desk === 'call' && <DemoIntro t={t} speechOk={speechOk} busy={Boolean(call?.busy)} onTry={(q) => void submit(q, 'chip')} />}
+      {desk === 'call' && <DemoIntro t={t} speechOk={speechOk} />}
       {desk === 'ask' ? <KnowledgeView tenantId={tenantId} /> : (
     <div className="runner">
       <section className="sc" aria-label="Scenarios">
@@ -186,8 +196,8 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
           <Link to={`/app/${tenantId}/engineering`}>How it's tested</Link>
         </div>
         <div className="turns" aria-live="polite">
-          {!call ? (
-            <div className="empty" style={{ marginTop: 32 }}><h2>Talk to {t.voice.agentName}, the receptionist at {brand(t)}</h2><p>Type below (or press Mic in Chrome) as if you were calling. Each turn also shows the hand-offs, tools and time spent per agent.</p></div>
+          {!call || call.turns.length === 0 ? (
+            <ChatStarter t={t} greeting={call?.greeting ?? previewGreeting} speechOk={speechOk} busy={Boolean(call?.busy)} onStart={startChat} onPick={(q) => { logRef.current?.ui('chip'); void submit(q, 'chip') }} />
           ) : (
             <>
               <div className="greet"><b>{t.voice.agentName}</b>{call.greeting}</div>

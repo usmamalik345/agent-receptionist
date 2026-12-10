@@ -19,7 +19,10 @@ export interface LogSession {
   src: string | null; utm: string | null; referrer: string | null; internal: boolean
   device: string; browser: string; os: string; lang: string; speech: boolean; voiceUsed: boolean
   calls: number; turns: LogTurn[]; outcome: { booked: boolean; refs: string[] }; errors: string[]
+  /** Engagement clicks that are not turns: "Start chat" button and example-question chips (the chip's message is logged as a turn with via 'chip'). */
+  ui?: Partial<Record<UiEvent, number>>
 }
+export type UiEvent = 'start_chat' | 'chip'
 export interface Feedback { bookingDone: boolean | null; wrongAnswer: boolean | null; wrongText: string; speed: 'fine' | 'bit_slow' | 'very_slow' | null; rating: number | null }
 
 const ENDPOINT = '/api/log'
@@ -94,6 +97,13 @@ export class DemoLogger {
     this.touch()
     if (this.s.turns.length === 1) this.flush('turn1')
     else this.schedule()
+  }
+
+  /** Count a UI engagement click on the session record. Does not touch turns or calls. */
+  ui(kind: UiEvent) {
+    const u = (this.s.ui ??= {})
+    u[kind] = (u[kind] ?? 0) + 1
+    this.touch(); this.schedule()
   }
 
   error(msg: string, schedule = true) {

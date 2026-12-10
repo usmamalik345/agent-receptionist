@@ -1,22 +1,31 @@
+import { MessageCircle, Mic } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Tenant } from '../../server/platform/tenant.ts'
 import type { Feedback } from '../lib/demoLog'
 import { brand } from './engine'
 
-/** Plain-language header so a visitor from a launch post knows what this is and what to try. */
-export function DemoIntro({ t, speechOk, busy, onTry }: { t: Tenant; speechOk: boolean; busy: boolean; onTry: (q: string) => void }) {
-  const dental = t.vertical === 'dental'
-  const tries = dental
+export interface Starter { label: string; q: string }
+
+/** Example questions a visitor can tap to send as their first message. */
+export function startersFor(t: Tenant): Starter[] {
+  return t.vertical === 'dental'
     ? [
-        { label: 'Ask the hours or a price', q: 'What time do you close on Friday?' },
-        { label: 'Book an appointment (any fake name)', q: 'I need a check-up' },
-        { label: 'Ask something off-topic', q: 'Who won the last football World Cup?' },
+        { label: 'Book a cleaning tomorrow', q: 'Can I book a cleaning for tomorrow?' },
+        { label: 'Opening hours', q: 'What are your opening hours?' },
+        { label: 'Price of a check-up', q: 'How much is a check-up?' },
+        { label: 'Reschedule my appointment', q: 'I need to reschedule my appointment' },
       ]
     : [
-        { label: 'Ask the hours or a price', q: 'How much are your rooms?' },
-        { label: 'Book a room (any fake name)', q: 'I want to book a room' },
-        { label: 'Ask something off-topic', q: 'Who won the last football World Cup?' },
+        { label: 'Book a room for tomorrow', q: 'Can I book a room for tomorrow?' },
+        { label: 'Check-in times', q: 'What time is check-in and check-out?' },
+        { label: 'Room prices', q: 'How much are your rooms?' },
+        { label: 'Change my booking', q: 'I need to change the dates of my booking' },
       ]
+}
+
+/** Plain-language header so a visitor from a launch post knows what this is and what to try. */
+export function DemoIntro({ t, speechOk }: { t: Tenant; speechOk: boolean }) {
+  const dental = t.vertical === 'dental'
   return (
     <section className="demo-intro" aria-label="About this demo">
       <div className="di-text">
@@ -27,16 +36,38 @@ export function DemoIntro({ t, speechOk, busy, onTry }: { t: Tenant; speechOk: b
           {!speechOk && <b> Voice isn't available in this browser, so just type.</b>}
         </p>
         <p className="di-note">Conversations are logged anonymously to improve this demo. Don't share personal info: use a made-up name and number.</p>
+        <p className="di-short">Sample {dental ? 'dental clinic' : 'hotel'}; bookings are fake. Logged anonymously, so use a made-up name and number.</p>
       </div>
-      <div className="di-try" role="group" aria-label="Things to try">
-        <span>Try:</span>
-        {tries.map((x, i) => (
-          <button key={i} type="button" className="di-chip" disabled={busy} onClick={() => onTry(x.q)} title={`Sends: “${x.q}”`}>
-            <b>{i + 1}</b> {x.label}
+    </section>
+  )
+}
+
+/** Receptionist greeting plus a clear way in: one primary button and example questions. Hidden once the visitor has sent a message. */
+export function ChatStarter({ t, greeting, speechOk, busy, onStart, onPick }: { t: Tenant; greeting: string; speechOk: boolean; busy: boolean; onStart: () => void; onPick: (q: string) => void }) {
+  const starters = startersFor(t)
+  return (
+    <div className="starter">
+      <div className="starter-msg">
+        <span className="starter-avatar" aria-hidden>{t.voice.agentName.slice(0, 1)}</span>
+        <div className="starter-bubble">
+          <b>{t.voice.agentName} · receptionist</b>
+          <p>{greeting}</p>
+        </div>
+      </div>
+      <div className="starter-cta">
+        <button type="button" className="btn acc starter-btn" onClick={onStart} disabled={busy}>
+          <MessageCircle size={16} aria-hidden /> Start chat
+        </button>
+        {speechOk && <span className="starter-voice"><Mic size={13} aria-hidden /> or press Mic to speak</span>}
+      </div>
+      <div className="starter-chips" role="group" aria-label="Example questions">
+        {starters.map((x) => (
+          <button key={x.q} type="button" className="starter-chip" disabled={busy} onClick={() => onPick(x.q)} title={`Sends: “${x.q}”`}>
+            {x.label}
           </button>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 
