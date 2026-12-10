@@ -66,6 +66,8 @@ const m = {
   tokens: { in: mt.reduce((a, t) => a + (t.tokIn ?? 0), 0), out: mt.reduce((a, t) => a + (t.tokOut ?? 0), 0) },
   modelFallbackTurns: mt.filter((t) => t.fallback).length,
   turnErrors: turnErrors.slice(0, 10),
+  startChatClicks: sessions.reduce((a, s) => a + (s.ui?.start_chat ?? 0), 0), sessionsWithStartChat: sessions.filter((s) => (s.ui?.start_chat ?? 0) > 0).length,
+  chipClicks: sessions.reduce((a, s) => a + (s.ui?.chip ?? 0), 0), sessionsWithChipClick: sessions.filter((s) => (s.ui?.chip ?? 0) > 0).length,
 }
 
 if (AS_JSON) { console.log(JSON.stringify(m, null, 2)); process.exit(0) }
@@ -84,4 +86,5 @@ console.log(`Devices: ${kv(m.devices)}; browsers: ${kv(m.browsers)}; voice used 
 console.log(`Real-model turns: ${m.modelTurns}/${m.turns} (${m.modelTurnRate}); models ${kv(m.models)}; model time p50 ${m.modelLatencyMs.p50 ?? 'n/a'} ms, p95 ${m.modelLatencyMs.p95 ?? 'n/a'} ms (n=${m.modelLatencyMs.n}); avg model calls/turn ${m.avgModelCallsPerTurn ?? 'n/a'}`)
 console.log(`  tool used in ${m.modelToolTurns} (${m.modelToolRate}): ${kv(m.toolsUsed)}; handed off ${m.modelHandoffTurns} (${m.modelHandoffRate}); tokens in ${m.tokens.in}, out ${m.tokens.out}; answered by fallback model ${m.modelFallbackTurns}`)
 console.log(`Turn errors (incl. rate limits): ${kv(m.turnErrors)}`)
+console.log(`Engagement clicks (not turns): Start chat ${m.startChatClicks} in ${m.sessionsWithStartChat} session(s); example-question chips ${m.chipClicks} in ${m.sessionsWithChipClick} session(s)`)
 console.log(`Top errors: ${m.topErrors.length ? '\n  ' + m.topErrors.map(([e, n]) => `${n}x ${e}`).join('\n  ') : 'none'}`)
