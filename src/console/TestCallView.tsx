@@ -168,7 +168,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         <button type="button" role="tab" aria-selected={desk === 'call'} onClick={() => setDesk('call')}>Test call</button>
         <button type="button" role="tab" aria-selected={desk === 'ask'} onClick={() => setDesk('ask')}>Ask the receptionist</button>
       </div>
-      {desk === 'call' && <DemoIntro t={t} speechOk={speechOk} />}
+      {desk === 'call' && <DemoIntro t={t} speechOk={speechOk} started={Boolean(call && call.turns.length > 0)} busy={Boolean(call?.busy)} onStart={startChat} onPick={(q) => { logRef.current?.ui('chip'); void submit(q, 'chip') }} />}
       {desk === 'ask' ? <KnowledgeView tenantId={tenantId} /> : (
     <div className="runner">
       <section className="sc" aria-label="Scenarios">
@@ -197,7 +197,7 @@ export function TestCallView({ tenantId }: { tenantId: string }) {
         </div>
         <div className="turns" aria-live="polite">
           {!call || call.turns.length === 0 ? (
-            <ChatStarter t={t} greeting={call?.greeting ?? previewGreeting} speechOk={speechOk} busy={Boolean(call?.busy)} onStart={startChat} onPick={(q) => { logRef.current?.ui('chip'); void submit(q, 'chip') }} />
+            <ChatStarter t={t} greeting={call?.greeting ?? previewGreeting} speechOk={speechOk} />
           ) : (
             <>
               <div className="greet"><b>{t.voice.agentName}</b>{call.greeting}</div>

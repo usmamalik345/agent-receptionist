@@ -10,29 +10,46 @@ export interface Starter { label: string; q: string }
 export function startersFor(t: Tenant): Starter[] {
   return t.vertical === 'dental'
     ? [
-        { label: 'Book a cleaning tomorrow', q: 'Can I book a cleaning for tomorrow?' },
-        { label: 'Opening hours', q: 'What are your opening hours?' },
-        { label: 'Price of a check-up', q: 'How much is a check-up?' },
-        { label: 'Reschedule my appointment', q: 'I need to reschedule my appointment' },
+        { label: 'Can I book a cleaning tomorrow at 5 pm?', q: 'Can I book a cleaning tomorrow at 5 pm?' },
+        { label: 'How much is a root canal?', q: 'How much is a root canal?' },
+        { label: 'Kal shaam ko appointment mil sakti hai?', q: 'Kal shaam ko appointment mil sakti hai?' },
       ]
     : [
         { label: 'Book a room for tomorrow', q: 'Can I book a room for tomorrow?' },
         { label: 'Check-in times', q: 'What time is check-in and check-out?' },
         { label: 'Room prices', q: 'How much are your rooms?' },
-        { label: 'Change my booking', q: 'I need to change the dates of my booking' },
       ]
 }
 
-/** Plain-language header so a visitor from a launch post knows what this is and what to try. */
-export function DemoIntro({ t, speechOk }: { t: Tenant; speechOk: boolean }) {
+/** Plain-language hero so a first-time visitor knows what this is and can start a chat in one tap. */
+export function DemoIntro({ t, speechOk, started, busy, onStart, onPick }: { t: Tenant; speechOk: boolean; started: boolean; busy: boolean; onStart: () => void; onPick: (q: string) => void }) {
   const dental = t.vertical === 'dental'
+  const starters = startersFor(t)
   return (
     <section className="demo-intro" aria-label="About this demo">
       <div className="di-text">
-        <h1>AI receptionist demo</h1>
-        <p>
-          Talk to {t.voice.agentName}, an AI receptionist for a sample {dental ? 'dental clinic' : 'hotel'} ({brand(t)}) built from its public info.
-          Not affiliated with the real business; bookings are fake. Voice works best in Chrome; you can also type.
+        <h1>AI receptionist for a {dental ? 'dental clinic' : 'hotel'}</h1>
+        <p className="di-lead">
+          {dental
+            ? 'It answers patient questions and books appointments by chat or voice, 24/7. Try it like a patient.'
+            : 'It answers guest questions and takes bookings by chat or voice, 24/7. Try it like a guest.'}
+        </p>
+        {!started && (
+          <div className="di-cta">
+            <button type="button" className="btn acc di-btn" onClick={onStart} disabled={busy}>
+              <MessageCircle size={18} aria-hidden /> Try it now
+            </button>
+            <div className="di-chips" role="group" aria-label="Example questions">
+              {starters.map((x) => (
+                <button key={x.q} type="button" className="starter-chip" disabled={busy} onClick={() => onPick(x.q)} title={`Sends: “${x.q}”`}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className="di-about">
+          Sample {dental ? 'dental clinic' : 'hotel'} ({brand(t)}) built from its public info. Not affiliated with the real business; bookings are fake. Voice works best in Chrome; you can also type.
           {!speechOk && <b> Voice isn't available in this browser, so just type.</b>}
         </p>
         <p className="di-note">Conversations are logged anonymously to improve this demo. Don't share personal info: use a made-up name and number.</p>
@@ -42,9 +59,8 @@ export function DemoIntro({ t, speechOk }: { t: Tenant; speechOk: boolean }) {
   )
 }
 
-/** Receptionist greeting plus a clear way in: one primary button and example questions. Hidden once the visitor has sent a message. */
-export function ChatStarter({ t, greeting, speechOk, busy, onStart, onPick }: { t: Tenant; greeting: string; speechOk: boolean; busy: boolean; onStart: () => void; onPick: (q: string) => void }) {
-  const starters = startersFor(t)
+/** Receptionist greeting shown before the first message. The button and example questions live in the hero above. */
+export function ChatStarter({ t, greeting, speechOk }: { t: Tenant; greeting: string; speechOk: boolean }) {
   return (
     <div className="starter">
       <div className="starter-msg">
@@ -54,19 +70,7 @@ export function ChatStarter({ t, greeting, speechOk, busy, onStart, onPick }: { 
           <p>{greeting}</p>
         </div>
       </div>
-      <div className="starter-cta">
-        <button type="button" className="btn acc starter-btn" onClick={onStart} disabled={busy}>
-          <MessageCircle size={16} aria-hidden /> Start chat
-        </button>
-        {speechOk && <span className="starter-voice"><Mic size={13} aria-hidden /> or press Mic to speak</span>}
-      </div>
-      <div className="starter-chips" role="group" aria-label="Example questions">
-        {starters.map((x) => (
-          <button key={x.q} type="button" className="starter-chip" disabled={busy} onClick={() => onPick(x.q)} title={`Sends: “${x.q}”`}>
-            {x.label}
-          </button>
-        ))}
-      </div>
+      {speechOk && <div className="starter-cta"><span className="starter-voice"><Mic size={13} aria-hidden /> Type below, or press Mic to speak</span></div>}
     </div>
   )
 }
