@@ -19,6 +19,7 @@
     "typecheck:server": "tsc -p tsconfig.server.json",
     "eval": "tsx scripts/eval-gate.mts",
     "eval:gate": "tsx scripts/eval-gate.mts --gate",
+    "eval:suite": "tsx evals/suite/run.ts",
     "report:latency": "tsx scripts/latency-report.mts",
     "report:failures": "tsx scripts/failure-report.mts",
     "replay": "tsx scripts/replay-harness.mts",

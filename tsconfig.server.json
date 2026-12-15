@@ -49,6 +49,7 @@
     "scripts/gen-replay-fixtures.mts",
     "scripts/decision-diff.mts",
     "tests/**/*.ts",
+    "evals/suite/*.ts",
     "scripts/db.mts"
   ]
 }
