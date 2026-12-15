@@ -6,7 +6,7 @@
  * The key is never printed or written. No .env file is read. No LLM judge is used: every check is a tool, state or keyword check.
  */
 import { execSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { runTurn, _resetCooldown, PRACTICE } from '../../api/chat.ts'
 import { cases, NOW, type Case } from './cases.ts'
@@ -124,11 +124,14 @@ const summary = {
 }
 const outDir = path.join(ROOT, 'results')
 mkdirSync(outDir, { recursive: true })
-writeFileSync(path.join(outDir, `eval-${day}.json`), JSON.stringify({ summary, cases: results }, null, 2) + '\n')
+// never overwrite an earlier run: a second run on the same day becomes eval-DAY-run2, then run3, and so on
+let stem = `eval-${day}`
+for (let n = 2; existsSync(path.join(outDir, `${stem}.json`)); n++) stem = `eval-${day}-run${n}`
+writeFileSync(path.join(outDir, `${stem}.json`), JSON.stringify({ summary, cases: results }, null, 2) + '\n')
 
 const label = (k: string) => k.replace(/_/g, ' ')
 const md: string[] = [
-  `# Eval results ${day}`, '',
+  `# Eval results ${day}${stem.includes('-run') ? ' (' + stem.slice(stem.indexOf('run')) + ')' : ''}`, '',
   `Agent: the public demo receptionist (\`api/chat.ts\`, ${PRACTICE.name}) with model ${models.join(', ') || 'none'}. Code commit ${commit}${dirty ? ' (with local changes to api or config)' : ''}. Clock pinned to ${NOW.toISOString()}. Scripted text conversations, no phone audio. No LLM judge.`, '',
   `**${passed} of ${results.length} cases passed** (${(summary.pass_rate * 100).toFixed(0)} percent), ${summary.failed} failed, ${summary.infrastructure_errors} stopped by provider errors. ${structuralOnly} cases are checked only on tool calls and state, ${summary.cases_with_keyword_checks} also use keyword checks on the reply.`, '',
   '| Category | Passed | Cases |', '|---|---|---|',
@@ -140,5 +143,5 @@ const md: string[] = [
   ...results.map((r) => `| ${r.id} | ${r.pass ? 'pass' : r.error ? 'provider error' : 'FAIL'} | ${r.pass ? '' : r.turns.flatMap((t) => t.expectFailures).join('; ').replace(/\|/g, '/').slice(0, 300)} |`), '',
   'Full transcripts, tool arguments and per turn timings are in the JSON file next to this one.', '',
 ]
-writeFileSync(path.join(outDir, `eval-${day}.md`), md.join('\n'))
-console.log(`\n${passed}/${results.length} passed. p50 ${turnLatency.p50_ms} ms, p95 ${turnLatency.p95_ms} ms. Wrote results/eval-${day}.json and .md`)
+writeFileSync(path.join(outDir, `${stem}.md`), md.join('\n'))
+console.log(`\n${passed}/${results.length} passed. p50 ${turnLatency.p50_ms} ms, p95 ${turnLatency.p95_ms} ms. Wrote results/${stem}.json and .md`)
