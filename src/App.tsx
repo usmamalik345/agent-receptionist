@@ -14,6 +14,7 @@ import { LEGACY_PATHS, legacyTarget } from './legacyRoutes'
 // Tenant ids only (JSON named export; the rest of each file is tree-shaken out of the main bundle)
 const KNOWN_TENANTS = new Set(Object.values(import.meta.glob('../config/tenants/*.json', { eager: true, import: 'id' })))
 
+const FrontDesk = lazy(() => import('./frontdesk/FrontDesk'))
 const ConsoleApp = lazy(() => import('./console/ConsoleApp'))
 const LoginRoute = lazy(() => import('./console/ConsoleApp').then((m) => ({ default: m.LoginRoute })))
 const loading = <div style={{ padding: 24, font: '14px system-ui', color: '#8d8c87' }}>Loading…</div>
@@ -38,7 +39,7 @@ export default function App() {
       <DemoProvider>
         <Routes>
           <Route path="/login" element={<Suspense fallback={loading}><LoginRoute /></Suspense>} />
-          <Route path="/app" element={<ConsoleRoute />} />
+          <Route path="/app" element={<Suspense fallback={loading}><FrontDesk /></Suspense>} />
           <Route path="/app/:tenantId" element={<ConsoleRoute />} />
           <Route path="/app/:tenantId/:section" element={<ConsoleRoute />} />
           <Route path="/app/:tenantId/:section/:callId" element={<ConsoleRoute />} />
