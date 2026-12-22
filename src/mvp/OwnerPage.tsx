@@ -178,6 +178,7 @@ export default function OwnerPage() {
           </div>
           <div className="od-top-actions">
             <button type="button" className="od-btn" onClick={() => void load()} disabled={loading} aria-label="Refresh"><RefreshCw size={15} className={loading ? 'od-spin' : ''} /> <span className="od-hide-sm">Refresh</span></button>
+            <Link className="od-btn" to="/dashboard"><LayoutDashboard size={15} /> <span className="od-hide-sm">Master Dashboard</span></Link>
             <a className="od-btn od-btn-primary" href={'/r/' + slug} target="_blank" rel="noreferrer"><ExternalLink size={15} /> <span className="od-hide-sm">Open Receptionist</span></a>
           </div>
         </header>

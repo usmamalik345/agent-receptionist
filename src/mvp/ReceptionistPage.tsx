@@ -5,7 +5,7 @@ import './mvp.css'
 import VoiceCall, { type CallTurn } from './VoiceCall'
 
 interface Service { name: string; price?: string; duration?: string }
-interface Tenant { slug: string; name: string; vertical: string; timezone: string; hours: string; services: Service[]; bookingUrl: string | null }
+interface Tenant { slug: string; name: string; vertical: string; timezone: string; hours: string; services: Service[]; bookingUrl: string | null; greeting?: string; bookingNoun?: string }
 interface Citation { id: string; title: string; sourceType: string; snippet: string }
 interface Msg { id: string; role: 'user' | 'assistant'; text: string; citations?: Citation[]; handoff?: boolean; leadCaptured?: boolean; pending?: boolean; error?: boolean }
 
@@ -42,7 +42,7 @@ export default function ReceptionistPage() {
   const [leadBusy, setLeadBusy] = useState(false)
   const threadRef = useRef<HTMLDivElement>(null)
   const recRef = useRef<Recognition | null>(null)
-  const [inCall, setInCall] = useState(false)
+  const [inCall, setInCall] = useState(params.get('call') === '1')
 
   function closeCall(turns: CallTurn[]) {
     setInCall(false)
@@ -138,7 +138,7 @@ export default function ReceptionistPage() {
       </header>
 
       <main className="mv-thread" ref={threadRef} aria-live="polite">
-        <div className="mv-msg agent"><p>Hi! I'm the AI receptionist at {tenant.name}. Ask me about services, prices or opening hours, or tell me you'd like to book.</p></div>
+        <div className="mv-msg agent"><p>{tenant.greeting ?? "Hi! I'm the AI receptionist at " + tenant.name + ". Ask me about services, prices or opening hours, or tell me you'd like to book."}</p></div>
         {msgs.map((m) => (
           <div key={m.id} className={`mv-msg ${m.role === 'user' ? 'user' : 'agent'}`}>
             {m.pending ? <p className="mv-typing" aria-label="Typing"><i /><i /><i /></p> : <p className={m.error ? 'mv-err' : ''}>{m.text}</p>}

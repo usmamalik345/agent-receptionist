@@ -170,7 +170,9 @@ function connectMemory(): Sql {
         return []
       }
       let out = rows.slice()
-      if (t === 'tenants') out = out.filter((r) => r.slug === p[0])
+      const all = !/\bwhere\b/i.test(s)
+      if (all) out = out.slice()
+      else if (t === 'tenants') out = out.filter((r) => r.slug === p[0])
       else if (t === 'conversations' && /where id = \$1/i.test(s)) out = out.filter((r) => r.id === p[0])
       else if (t === 'messages' && /conversation_id = \$1/i.test(s)) out = out.filter((r) => r.conversation_id === p[0])
       else out = out.filter((r) => r.tenant_slug === p[0])

@@ -231,7 +231,7 @@ function Desk() {
               </div>
               {notice && <p className="fd-notice" role="alert">{notice}</p>}
               <p className="fd-fine">Sample clinic built from public info, not affiliated with the real practice. Bookings are simulated. Logged anonymously, so please use a made-up name and number.</p>
-              <p className="fd-fine"><Link to="/onboard" className="fd-mvp-link">Launch your own receptionist →</Link></p>
+              <p className="fd-fine"><Link to="/onboard" className="fd-mvp-link">Launch your own receptionist →</Link>{" · "}<Link to="/dashboard" className="fd-mvp-link">Master SaaS dashboard</Link></p>
             </div>
           )}
         </section>
@@ -264,7 +264,7 @@ function Desk() {
             </form>
             {notice && <p className="fd-notice" role="alert">{notice}</p>}
             <div className="fd-foot">
-              <Link to="/onboard" className="fd-mvp-link">Launch your own receptionist</Link>
+              <Link to="/onboard" className="fd-mvp-link">Launch your own receptionist</Link>{" · "}<Link to="/dashboard" className="fd-mvp-link">Master SaaS dashboard</Link>
               <button type="button" className="fd-debug-toggle" aria-pressed={debug} onClick={() => setDebug((d) => !d)}>Debug{debug ? ' on' : ''}</button>
             </div>
           </section>

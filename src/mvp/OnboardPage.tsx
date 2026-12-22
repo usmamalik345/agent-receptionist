@@ -1,11 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Copy, FileText, Sparkles } from 'lucide-react'
 import './mvp.css'
+import './saas.css'
+
+type Preset = { name: string; vertical: string; timezone: string; hours: string; services: string; bookingUrl: string; bookingNotes: string; faqs: string; knowledgeText: string }
+interface Template { id: string; label: string; bookingNoun: string; preset: Preset }
+const PRESET_CARDS = [
+  { id: 'dental', label: 'Dental Clinic', hint: 'Appointments, treatments, insurance' },
+  { id: 'hospitality', label: 'Hospitality & Venue', hint: 'Table & event reservations' },
+  { id: 'callcenter', label: 'Call Center / Support', hint: 'Tickets, callbacks, escalation' },
+  { id: 'custom', label: 'Custom Business', hint: 'Start from a blank form' },
+]
+const BLANK: Preset = { name: '', vertical: 'custom', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', hours: '', services: '', bookingUrl: '', bookingNotes: '', faqs: '', knowledgeText: '' }
 
 interface OnboardResult { slug: string; liveUrl: string; ownerUrl: string; embedSnippet: string; knowledgeChunks: number }
 
-const VERTICALS = ['dental', 'clinic', 'salon', 'spa', 'hotel', 'restaurant', 'real estate', 'gym', 'other']
+const VERTICALS = ['dental', 'hospitality', 'callcenter', 'custom', 'clinic', 'salon', 'spa', 'hotel', 'restaurant', 'real estate', 'gym', 'other']
 
 const SAMPLE = {
   name: 'Harbour Glow Salon',
@@ -38,7 +49,16 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 export default function OnboardPage() {
-  const [f, setF] = useState({ name: '', vertical: 'dental', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', hours: '', services: '', bookingUrl: '', bookingNotes: '', faqs: '', knowledgeText: '' })
+  const [f, setF] = useState<Preset>({ ...BLANK, vertical: 'dental' })
+  const [templates, setTemplates] = useState<Template[]>([])
+  const [preset, setPreset] = useState('')
+  useEffect(() => { fetch('/api/mvp?action=templates').then((r) => r.json()).then((j) => { if (j.ok && Array.isArray(j.templates)) setTemplates(j.templates) }).catch(() => {}) }, [])
+  function applyPreset(id: string) {
+    setPreset(id); setErrors([]); setPdf(null); setTxtName('')
+    if (id === 'custom') { setF({ ...BLANK }); return }
+    const t = templates.find((x) => x.id === id)
+    if (t) setF({ ...t.preset, timezone: t.preset.timezone || BLANK.timezone })
+  }
   const [pdf, setPdf] = useState<{ name: string; base64: string } | null>(null)
   const [txtName, setTxtName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -88,7 +108,7 @@ export default function OnboardPage() {
     <div className="mv">
       <header className="mv-top">
         <Link to="/app" className="mv-brand"><span className="mv-mark">R</span> AI Receptionist</Link>
-        <Link to="/app" className="mv-link">See the live demo</Link>
+        <Link to="/dashboard" className="mv-link">Master SaaS dashboard</Link>{" · "}<Link to="/app" className="mv-link">See the live demo</Link>
       </header>
       <main className="mv-main mv-narrow">
         {!result ? (
@@ -96,6 +116,13 @@ export default function OnboardPage() {
             <p className="mv-eyebrow"><Sparkles size={14} /> Set up in about 2 minutes</p>
             <h1 className="mv-h1">Launch your own AI receptionist</h1>
             <p className="mv-lead">Add your business details and FAQs. Your receptionist answers visitors from your own information, shows the source of each answer, and passes booking requests to the booking system you already use.</p>
+            <div className="mv-presets" role="group" aria-label="Vertical templates">
+              {PRESET_CARDS.map((c) => (
+                <button key={c.id} type="button" className="mv-preset" aria-pressed={preset === c.id} onClick={() => applyPreset(c.id)} disabled={c.id !== 'custom' && !templates.some((t) => t.id === c.id)}>
+                  <strong>{c.label}</strong><span>{c.hint}</span>
+                </button>
+              ))}
+            </div>
             <form className="mv-card mv-form" onSubmit={submit}>
               <div className="mv-row">
                 <label>Business name *<input value={f.name} onChange={set('name')} placeholder="e.g. Harbour Glow Salon" maxLength={80} required /></label>
@@ -137,6 +164,7 @@ export default function OnboardPage() {
             <div className="mv-actions">
               <a className="mv-btn mv-btn-primary" href={result.liveUrl} target="_blank" rel="noreferrer">Open receptionist <ArrowRight size={16} /></a>
               <a className="mv-btn mv-btn-ghost" href={result.ownerUrl}>Open owner dashboard</a>
+              <Link className="mv-btn mv-btn-ghost" to="/dashboard">Master SaaS dashboard</Link>
             </div>
           </div>
         )}
