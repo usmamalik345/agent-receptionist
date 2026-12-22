@@ -123,6 +123,9 @@ function solar(history: Msg[], text: string, name: string): CcResult {
   }
   if (stage === 'slot' && /\b(call (me )?back|later|another time|busy)\b/i.test(text)) return out('Sure, no problem. When would be a better time for a specialist to call you back?', 'CALLBACK')
 
+  if (!prior.length && /^(hi|hello|hey|yes|sure|ok(ay)?|who is this|who'?s calling)[\s\w,?!.'-]*$/i.test(text.trim()) && text.trim().split(/\s+/).length <= 6 && !/own/i.test(text)) {
+    return out(`Thanks for taking a moment. ${SOLAR_Q.homeowner}`, 'QUALIFYING')
+  }
   const before = stage
   apply(text, stage)
   const next = stageOf()
@@ -186,7 +189,6 @@ function medical(history: Msg[], text: string, name: string): CcResult {
     if (/medicare|advantage|part [ab]\b/i.test(a) && !track) track = 'medicare'
     if (!isMedObjection(a)) apply(a)
   }
-  if (!track && /medicare|advantage|part [ab]\b/i.test(text)) track = 'medicare'
   const summary = () => `Insurance ${track || 'unknown'} lead (fronter): ZIP/state=${f.zip ?? f.state ?? 'unknown'}, Part A&B=${f.parts ?? 'n/a'}, enrollment=${f.enrollment ?? 'n/a'}, current coverage=${f.coverage ?? 'n/a'}, household=${f.household ?? 'n/a'}, income=${f.income ?? 'n/a'}, life event=${f.life ?? 'n/a'}; disclosures given: recorded line, non-government, CMS TPMO`
   const first = prior.length === 0
   const open = first ? openingDisclosure(name) + ' ' : ''
@@ -227,7 +229,7 @@ function medical(history: Msg[], text: string, name: string): CcResult {
   let next = stageOf()
   if (before === 'parts' && NO.test(text)) { flag(flags, 'NOT_ELIGIBLE'); return out('Thanks for letting me know. Most Medicare Advantage and Part D plans require both Part A and Part B. I can still connect you with a licensed agent if you have questions. Have a good day.', 'DISQUALIFIED') }
   if (before === 'coverage' && /\b(medicaid)\b/i.test(text)) f.coverage = 'Medicaid (licensed agent will advise)'
-  if (next === before) return out(`Sorry, I didn't catch that. ${MED_Q[before]}`, 'QUALIFYING')
+  if (next === before) return out(`${first || /^(hi|hello|hey)\b/i.test(text.trim()) ? 'Thanks for calling.' : "Sorry, I didn't catch that."} ${MED_Q[before]}`, 'QUALIFYING')
   if (next === 'transfer') { flag(flags, 'WARM_TRANSFER'); next = 'transfer'; return out(MED_Q.transfer, 'WARM_TRANSFER', true) }
   return out(MED_Q[next], 'QUALIFYING')
 }
