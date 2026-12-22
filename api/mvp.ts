@@ -14,7 +14,7 @@
  * CORS is open (*) so the embeddable widget can call this from any client website.
  */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { ensureSchema, getSql, storageMode, type Row, type Sql } from './_lib/mvpDb.ts'
+import { ensureSchema, getSql, storageMode, type Row, type Sql } from './_lib/mvpDb.js'
 
 const PUBLIC_ORIGIN = 'https://agent-receptionist.vercel.app'
 const MAX_BODY = 3 * 1024 * 1024 // base64 PDF included

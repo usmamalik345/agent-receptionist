@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { GET, POST, OPTIONS, _setFetch, _resetLimits, retrieve, chunkText, fallbackAnswer } from '../api/mvp.ts'
-import { _resetDb } from '../api/_lib/mvpDb.ts'
+import { _resetDb } from '../api/_lib/mvpDb.js'
 
 const base = 'http://localhost:5173/api/mvp'
 const post = (action: string, body: unknown) => POST(new Request(`${base}?action=${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
