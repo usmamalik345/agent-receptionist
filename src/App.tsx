@@ -14,6 +14,9 @@ import { LEGACY_PATHS, legacyTarget } from './legacyRoutes'
 // Tenant ids only (JSON named export; the rest of each file is tree-shaken out of the main bundle)
 const KNOWN_TENANTS = new Set(Object.values(import.meta.glob('../config/tenants/*.json', { eager: true, import: 'id' })))
 
+const OnboardPage = lazy(() => import('./mvp/OnboardPage'))
+const ReceptionistPage = lazy(() => import('./mvp/ReceptionistPage'))
+const OwnerPage = lazy(() => import('./mvp/OwnerPage'))
 const FrontDesk = lazy(() => import('./frontdesk/FrontDesk'))
 const ConsoleApp = lazy(() => import('./console/ConsoleApp'))
 const LoginRoute = lazy(() => import('./console/ConsoleApp').then((m) => ({ default: m.LoginRoute })))
@@ -39,6 +42,10 @@ export default function App() {
       <DemoProvider>
         <Routes>
           <Route path="/login" element={<Suspense fallback={loading}><LoginRoute /></Suspense>} />
+          {/* Self-serve MVP (Phase 1) */}
+          <Route path="/onboard" element={<Suspense fallback={loading}><OnboardPage /></Suspense>} />
+          <Route path="/r/:slug" element={<Suspense fallback={loading}><ReceptionistPage /></Suspense>} />
+          <Route path="/owner/:slug" element={<Suspense fallback={loading}><OwnerPage /></Suspense>} />
           <Route path="/app" element={<Suspense fallback={loading}><FrontDesk /></Suspense>} />
           <Route path="/app/:tenantId" element={<ConsoleRoute />} />
           <Route path="/app/:tenantId/:section" element={<ConsoleRoute />} />

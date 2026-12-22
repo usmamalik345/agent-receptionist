@@ -209,3 +209,7 @@
   .fd[data-started='true'] .fd-hero { flex: none; }
   .fd[data-started='true'] .fd-chat { width: 100%; }
 }
+
+/* MVP entry link (non-intrusive) */
+.fd-mvp-link { font-size: 12.5px; color: var(--fd-ink3); text-decoration: none; margin-right: 10px; }
+.fd-mvp-link:hover { color: var(--fd-terra-d); text-decoration: underline; }
