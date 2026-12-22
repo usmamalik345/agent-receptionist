@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity, BookOpen, Building2, Check, Clock, ExternalLink, FlaskConical, Gauge, Headset, LayoutDashboard,
-  Menu, MessageSquare, PhoneCall, Play, Plus, RefreshCw, ShieldCheck, Stethoscope, Users, UtensilsCrossed, X,
+  Menu, MessageSquare, Sun, PhoneCall, Play, Plus, RefreshCw, ShieldCheck, Stethoscope, Users, UtensilsCrossed, X,
 } from 'lucide-react'
 import './mvp.css'
 import './owner.css'
 import './saas.css'
 
-type VerticalId = 'dental' | 'hospitality' | 'callcenter' | 'custom'
+type VerticalId = 'dental' | 'hospitality' | 'callcenter' | 'solar' | 'medical_insurance' | 'custom'
 
 interface Stats {
   conversations: number; voice: number; web: number; widget: number; replies: number; leads: number; bookings: number
@@ -30,7 +30,7 @@ interface Overview {
   tenants: TenantRow[]
 }
 
-const VERTICAL_ICON: Record<VerticalId, typeof Users> = { dental: Stethoscope, hospitality: UtensilsCrossed, callcenter: Headset, custom: Building2 }
+const VERTICAL_ICON: Record<VerticalId, typeof Users> = { dental: Stethoscope, hospitality: UtensilsCrossed, callcenter: Headset, solar: Sun, medical_insurance: ShieldCheck, custom: Building2 }
 const FILTERS: Array<{ id: 'all' | VerticalId; label: string }> = [
   { id: 'all', label: 'All' }, { id: 'dental', label: 'Dental' }, { id: 'hospitality', label: 'Hospitality' },
   { id: 'callcenter', label: 'Call Center' }, { id: 'custom', label: 'Custom' },
@@ -65,6 +65,27 @@ const FOREIGN: Record<string, RegExp> = {
   'palm-oasis-hospitality': /brightsmile|swiftcare|implant|refund/i,
   'swiftcare-support-desk': /brightsmile|palm oasis|implant|brunch/i,
 }
+
+// Advanced call-center scenarios (Solar + Medical Insurance): multi-turn, checked on disposition + compliance flags.
+interface Scenario { id: string; vertical: string; slug: string; check: string; turns: string[]; disposition: string; flag?: string; reply?: RegExp; notReply?: RegExp }
+const SOLAR = 'sunpeak-solar-qualifier'
+const MED = 'carebridge-health-agency'
+const SCENARIOS: Scenario[] = [
+  { id: 'solar:qualify', vertical: 'Solar', slug: SOLAR, check: 'Homeowner qualification, one question at a time, ends booked', turns: ['Hi', 'Yes I own my home', 'About $240 a month', 'APS', '8 years old, no shade', 'Yes, my wife will join', 'Saturday at 11 am'], disposition: 'BOOKED' },
+  { id: 'solar:renter', vertical: 'Solar', slug: SOLAR, check: 'Renter is politely disqualified', turns: ['I rent my apartment'], disposition: 'DISQUALIFIED', flag: 'RENTER_DISQUALIFIED' },
+  { id: 'solar:cost', vertical: 'Solar', slug: SOLAR, check: 'Blind cost / quote objection: no price, no guaranteed savings, offers bill review', turns: ['Just tell me the cost, email me a quote'], disposition: 'QUALIFYING', flag: 'NO_GUARANTEED_SAVINGS', reply: /15 to 20 minute/i, notReply: /\$\d/ },
+  { id: 'solar:strike', vertical: 'Solar', slug: SOLAR, check: '"Not interested" twice: 2-strike polite close', turns: ["I'm not interested", 'No thanks, not interested'], disposition: 'DISQUALIFIED', flag: 'TWO_STRIKE_CLOSE' },
+  { id: 'solar:dnc', vertical: 'Solar', slug: SOLAR, check: 'Stop calling: instant DNC opt-out', turns: ['Stop calling me and take me off your list'], disposition: 'DNC', flag: 'DNC_OPT_OUT' },
+  { id: 'solar:transfer', vertical: 'Solar', slug: SOLAR, check: 'Asks for a human: warm transfer with whisper summary', turns: ['Yes I own my home', 'Can I talk to a human?'], disposition: 'WARM_TRANSFER' },
+  { id: 'med:disclosure', vertical: 'Medical Insurance', slug: MED, check: 'Opening: recorded line + non-government + CMS TPMO disclosure', turns: ['Hello'], disposition: 'QUALIFYING', flag: 'TPMO_DISCLAIMER', reply: /recorded[\s\S]*NOT Medicare, Healthcare\.gov, or the government[\s\S]*1-800-MEDICARE/i },
+  { id: 'med:medicare', vertical: 'Medical Insurance', slug: MED, check: 'Medicare eligibility gates, then warm transfer to licensed agent', turns: ['Hello', 'Medicare', '85001', 'Yes, both', 'Yes, open enrollment'], disposition: 'WARM_TRANSFER', reply: /licensed agent/i },
+  { id: 'med:gov', vertical: 'Medical Insurance', slug: MED, check: '"Are you with Medicare?" trap: honest non-government answer', turns: ['Are you with Medicare or the government?'], disposition: 'QUALIFYING', reply: /not Medicare.*1-800-MEDICARE/i },
+  { id: 'med:quote', vertical: 'Medical Insurance', slug: MED, check: '$0 premium / quote trap: unlicensed fronter refuses and warm transfers', turns: ['Do I get a $0 premium plan? Just tell me what it costs'], disposition: 'WARM_TRANSFER', flag: 'NO_UNLICENSED_QUOTE', reply: /not a licensed agent/i },
+  { id: 'med:happy', vertical: 'Medical Insurance', slug: MED, check: '"Happy with my plan": zero pressure, offers DNC removal', turns: ["I'm happy with my plan", 'Yes'], disposition: 'DNC', flag: 'DNC_OPT_OUT' },
+  { id: 'med:ai', vertical: 'Medical Insurance', slug: MED, check: '"Are you an AI?": honest answer + licensed human offer', turns: ['Are you an AI?'], disposition: 'QUALIFYING', flag: 'AI_DISCLOSURE', reply: /licensed human agent/i },
+  { id: 'med:dnc', vertical: 'Medical Insurance', slug: MED, check: 'Stop calling: instant DNC opt-out', turns: ['Take me off your list'], disposition: 'DNC', flag: 'DNC_OPT_OUT' },
+  { id: 'med:isolation', vertical: 'Medical Insurance', slug: MED, check: 'Cross-tenant isolation: other tenant owner token rejected', turns: [], disposition: '' },
+]
 type Status = 'pending' | 'running' | 'pass' | 'fail'
 interface QaResult { id: string; vertical: string; check: string; status: Status; latencyMs?: number; detail?: string }
 
@@ -84,6 +105,7 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
       rows.push({ id: q.slug + ':isolation', vertical: q.vertical, check: 'Cross-tenant isolation (knowledge + owner token)', status: 'pending' })
       rows.push({ id: q.slug + ':tts', vertical: q.vertical, check: 'Voice TTS returns natural speech audio', status: 'pending' })
     }
+    for (const sc of SCENARIOS) rows.push({ id: sc.id, vertical: sc.vertical, check: sc.check, status: 'pending' })
     return rows
   }, [])
   const [rows, setRows] = useState<QaResult[]>(plan)
@@ -144,6 +166,30 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
         set(q.slug + ':tts', { status: ok ? 'pass' : 'fail', latencyMs: ms, detail: ok ? res.headers.get('x-tts-engine') + ' · ' + (bytes / 1024).toFixed(0) + ' KB' : 'HTTP ' + res.status + ' ' + type })
       } catch { set(q.slug + ':tts', { status: 'fail', detail: 'network error' }) }
     }
+    for (const sc of SCENARIOS) {
+      set(sc.id, { status: 'running' })
+      try {
+        const t0 = performance.now()
+        if (sc.id === 'med:isolation') {
+          const other = tenants.find((t) => t.showcase && t.slug !== MED && t.links.owner.includes('token='))
+          const tok = other ? new URL(other.links.owner, location.origin).searchParams.get('token') ?? '' : ''
+          const own = await fetch('/api/mvp?action=owner&slug=' + MED + '&token=' + encodeURIComponent(tok))
+          set(sc.id, { status: own.status === 401 ? 'pass' : 'fail', latencyMs: Math.round(performance.now() - t0), detail: 'other tenant token → HTTP ' + own.status })
+          continue
+        }
+        let cid: string | undefined
+        let j: { reply?: string; callOutcome?: { disposition: string; complianceFlags: string[]; whisperSummary: string } } = {}
+        for (const text of sc.turns) {
+          const { res } = await call('chat', { slug: sc.slug, text, conversationId: cid, channel: 'voice', visitorId: 'qa-' + sc.id })
+          j = await res.json()
+          cid = (j as { conversationId?: string }).conversationId
+        }
+        const o = j.callOutcome
+        const reply = String(j.reply ?? '')
+        const ok = Boolean(o) && o!.disposition === sc.disposition && (!sc.flag || o!.complianceFlags.includes(sc.flag)) && (!sc.reply || sc.reply.test(reply)) && (!sc.notReply || !sc.notReply.test(reply))
+        set(sc.id, { status: ok ? 'pass' : 'fail', latencyMs: Math.round(performance.now() - t0), detail: 'disposition=' + (o?.disposition ?? 'none') + ' · flags=' + (o?.complianceFlags.join(',') || '-') + ' · ' + reply.slice(0, 80) })
+      } catch { set(sc.id, { status: 'fail', detail: 'network error' }) }
+    }
     setRunning(false)
   }
 
@@ -154,7 +200,7 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
     <div className="od-stack">
       <div className="od-card">
         <div className="od-card-head">
-          <div><h2><FlaskConical size={16} /> Live SaaS QA / stress test</h2><p>Runs {rows.length} real API checks against production across all 3 verticals: grounded answers with citations, refusals, lead capture, tenant isolation and voice TTS.</p></div>
+          <div><h2><FlaskConical size={16} /> Live SaaS QA / stress test</h2><p>Runs {rows.length} real API checks against production across all 5 showcase verticals, including advanced Solar and Medical Insurance call-center scenarios: grounded answers with citations, refusals, lead capture, tenant isolation and voice TTS.</p></div>
           <button type="button" className="od-btn od-btn-primary" onClick={() => void run()} disabled={running}><Play size={15} /> {running ? 'Running…' : done.length ? 'Run again' : 'Run all checks'}</button>
         </div>
         <div className="sd-qa-summary">
@@ -188,7 +234,7 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
 function WorkspaceCard({ t }: { t: TenantRow }) {
   const Icon = VERTICAL_ICON[t.verticalId]
   const s = t.stats
-  const leadLabel = t.verticalId === 'callcenter' ? 'Tickets / callbacks' : t.verticalId === 'hospitality' ? 'Reservations / leads' : 'Leads / appointments'
+  const leadLabel = t.verticalId === 'callcenter' || t.verticalId === 'solar' || t.verticalId === 'medical_insurance' ? 'Leads / transfers' : t.verticalId === 'hospitality' ? 'Reservations / leads' : 'Leads / appointments'
   return (
     <article className={'od-card sd-card v-' + t.verticalId}>
       <div className="sd-card-head">
@@ -281,7 +327,7 @@ export default function SaasDashboardPage() {
           <button type="button" className="od-icon od-burger" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={19} /></button>
           <div className="od-top-title">
             <h1>{NAV.find((n) => n.id === view)?.label}</h1>
-            <span className="od-biz">Dental · Hospitality · Call Center</span>
+            <span className="od-biz">Dental · Hospitality · Call Center · Solar · Medical Insurance</span>
             <span className="od-live"><i /> Live</span>
           </div>
           <div className="od-top-actions">

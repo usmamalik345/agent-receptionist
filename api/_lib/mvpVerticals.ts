@@ -10,7 +10,7 @@
  * receptionist never replaces it.
  */
 
-export type VerticalId = 'dental' | 'hospitality' | 'callcenter' | 'custom'
+export type VerticalId = 'dental' | 'hospitality' | 'callcenter' | 'solar' | 'medical_insurance' | 'custom'
 
 export interface VerticalProfile {
   id: VerticalId
@@ -60,6 +60,22 @@ export const VERTICALS: Record<VerticalId, VerticalProfile> = {
     ],
     greeting: (n) => `Hi, you've reached ${n}. I'm the AI support receptionist. I can help with orders, accounts, FAQs, or log a support ticket or callback for our agents. How can I help?`,
   },
+  solar: {
+    id: 'solar',
+    label: 'Solar Call Center',
+    bookingNoun: 'consultation',
+    team: 'solar specialists',
+    guidance: ['Solar outbound/inbound qualification call center. Ask one question at a time. Never give a blind price or guarantee savings. Honour do-not-call requests immediately.'],
+    greeting: (n) => `Hi, this is the virtual assistant for ${n}. I'm calling about home solar options for your area, and this call may be recorded. Do you have a quick minute?`,
+  },
+  medical_insurance: {
+    id: 'medical_insurance',
+    label: 'Medical Insurance Call Center',
+    bookingNoun: 'licensed agent transfer',
+    team: 'licensed agents',
+    guidance: ['Unlicensed insurance fronter. Give the recorded-line, non-government and CMS TPMO disclosures before any benefit discussion. Never quote prices, recommend plans, give medical advice or promise $0 premiums. Honour do-not-call requests immediately.'],
+    greeting: (n) => `Hi, this is the virtual assistant for ${n}, and this call is recorded for quality and compliance. We are a licensed insurance agency, NOT Medicare, Healthcare.gov, or the government. We do not offer every plan available in your area. Any information we provide is limited to those plans we do offer in your area. Please contact Medicare.gov or 1-800-MEDICARE to get information on all of your options. Are you looking for Medicare coverage, or a health plan through the Marketplace?`,
+  },
   custom: {
     id: 'custom',
     label: 'Custom Business',
@@ -74,7 +90,9 @@ export const VERTICALS: Record<VerticalId, VerticalProfile> = {
 export function verticalId(v: string | null | undefined): VerticalId {
   const s = String(v ?? '').toLowerCase().trim()
   if (!s) return 'custom'
-  if (s === 'dental' || s === 'hospitality' || s === 'callcenter' || s === 'custom') return s
+  if (s === 'dental' || s === 'hospitality' || s === 'callcenter' || s === 'solar' || s === 'medical_insurance' || s === 'custom') return s
+  if (/solar|photovoltaic/.test(s)) return 'solar'
+  if (/medicare|aca|health ?insurance|medical ?insurance|insurance/.test(s)) return 'medical_insurance'
   if (/call ?cent|support|help ?desk|customer service|bpo/.test(s)) return 'callcenter'
   if (/hospitality|hotel|restaurant|venue|resort|dining|cafe|café|event/.test(s)) return 'hospitality'
   if (/dental|dentist|clinic|medical|doctor|health|physio|ortho/.test(s)) return 'dental'
@@ -173,5 +191,43 @@ export const SHOWCASE_TENANTS: ShowcaseTenant[] = [
       { q: 'Which payment methods do you accept?', a: 'Visa, Mastercard, Apple Pay and cash on delivery are accepted.' },
     ],
     notes: 'Escalation policy: complaints, billing disputes, account security issues and any request for a human agent are handed to human support agents. Warranty claims are handled by the warranty team within 3 business days.',
+  },
+  {
+    slug: 'sunpeak-solar-qualifier',
+    name: 'SunPeak Home Solar',
+    vertical: 'solar',
+    timezone: 'America/Phoenix',
+    hours: 'Call center: Monday–Saturday 9am–7pm',
+    services: [
+      { name: 'Free solar savings consultation (bill review)', price: 'Free', duration: '15–20 min' },
+      { name: 'Rooftop solar installation assessment', price: 'Free site survey' },
+      { name: 'Battery storage upgrade for existing solar owners', price: 'Quoted by specialist after review' },
+    ],
+    bookingUrl: null,
+    bookingNotes: 'Consultations are booked into SunPeak\'s existing scheduling calendar, and qualified callers can be warm transferred to a solar specialist. Pricing is only given by a specialist after reviewing the electricity bill.',
+    faqs: [
+      { q: 'Who qualifies for home solar?', a: 'Home solar is for homeowners. Renters are not eligible. The roof should be in good condition and not heavily shaded.' },
+      { q: 'How much does solar cost?', a: 'Pricing depends on the home\'s electricity usage, roof and utility, so a specialist gives real numbers after a free 15 to 20 minute bill review. Savings are never guaranteed.' },
+      { q: 'What happens if I already have solar?', a: 'Existing solar owners can ask about battery storage upgrades. The specialist asks how old the current system is.' },
+    ],
+    notes: 'Qualification questions, one at a time: homeowner status, average monthly electricity bill, utility provider, roof age and shade, decision-maker or spouse present, consultation slot. Disqualify politely for renters, very old roofs or HOA bans. Stop immediately on any do-not-call request.',
+  },
+  {
+    slug: 'carebridge-health-agency',
+    name: 'CareBridge Health Benefits',
+    vertical: 'medical_insurance',
+    timezone: 'America/New_York',
+    hours: 'Licensed agents: Monday–Friday 8am–9pm, Saturday 9am–5pm',
+    services: [
+      { name: 'Medicare Advantage, Supplement and Part D plan guidance (licensed agents)', price: 'Discussed only by licensed agents' },
+      { name: 'ACA Marketplace health plan guidance (licensed agents)', price: 'Discussed only by licensed agents' },
+    ],
+    bookingUrl: null,
+    bookingNotes: 'Qualified callers are warm transferred to a licensed agent in the agency\'s existing call-center system. Unlicensed fronters never quote prices or recommend plans.',
+    faqs: [
+      { q: 'Is CareBridge part of Medicare or the government?', a: 'No. CareBridge Health Benefits is a licensed insurance agency, not Medicare, Healthcare.gov, or the government. Official Medicare information is at Medicare.gov or 1-800-MEDICARE.' },
+      { q: 'Can the fronter tell me plan prices?', a: 'No. Only licensed agents discuss plan costs and benefits. The fronter offers a warm transfer to a licensed agent for the caller\'s ZIP code.' },
+    ],
+    notes: 'Opening disclosure is mandatory: recorded line, licensed insurance agency not Medicare, Healthcare.gov or the government, and the CMS TPMO disclaimer. Medicare eligibility: ZIP code, Part A and Part B, Open or Special Enrollment. ACA eligibility: current coverage, state and ZIP, household size, estimated income, qualifying life event. Honour do-not-call requests immediately.',
   },
 ]

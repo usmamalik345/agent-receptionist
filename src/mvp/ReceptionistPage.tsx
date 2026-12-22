@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUp, CalendarCheck, Mic, PhoneCall, Volume2, VolumeX, X } from 'lucide-react'
 import './mvp.css'
+import './saas.css'
+import CallOutcomeCard, { type CallOutcome } from './CallOutcomeCard'
 import VoiceCall, { type CallTurn } from './VoiceCall'
 
 interface Service { name: string; price?: string; duration?: string }
 interface Tenant { slug: string; name: string; vertical: string; timezone: string; hours: string; services: Service[]; bookingUrl: string | null; greeting?: string; bookingNoun?: string }
 interface Citation { id: string; title: string; sourceType: string; snippet: string }
-interface Msg { id: string; role: 'user' | 'assistant'; text: string; citations?: Citation[]; handoff?: boolean; leadCaptured?: boolean; pending?: boolean; error?: boolean }
+interface Msg { id: string; role: 'user' | 'assistant'; text: string; citations?: Citation[]; handoff?: boolean; leadCaptured?: boolean; pending?: boolean; error?: boolean; callOutcome?: CallOutcome | null }
 
 type Recognition = { lang: string; interimResults: boolean; continuous: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; start(): void; stop(): void }
 function getRecognition(): Recognition | null {
@@ -48,7 +50,7 @@ export default function ReceptionistPage() {
     setInCall(false)
     // Keep the call transcript in the chat thread so the visitor can read what was said.
     const spoken = turns.filter((t, i) => !(i === 0 && t.role === 'assistant'))
-    if (spoken.length) setMsgs((m) => [...m, ...spoken.map((t) => ({ id: t.id, role: t.role, text: t.text, citations: t.citations, handoff: t.handoff, leadCaptured: t.leadCaptured }))])
+    if (spoken.length) setMsgs((m) => [...m, ...spoken.map((t) => ({ id: t.id, role: t.role, text: t.text, citations: t.citations, handoff: t.handoff, leadCaptured: t.leadCaptured, callOutcome: t.callOutcome }))])
   }
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function ReceptionistPage() {
       const j = await r.json().catch(() => ({}))
       if (!r.ok || !j.ok) throw new Error(j.message || 'Sorry, I could not answer just now. Please try again.')
       setConvId(j.conversationId)
-      setMsgs((m) => m.map((x) => (x.id === aid ? { id: aid, role: 'assistant', text: j.reply, citations: j.citations ?? [], handoff: Boolean(j.handoff), leadCaptured: Boolean(j.leadCaptured) } : x)))
+      setMsgs((m) => m.map((x) => (x.id === aid ? { id: aid, role: 'assistant', text: j.reply, citations: j.citations ?? [], handoff: Boolean(j.handoff), leadCaptured: Boolean(j.leadCaptured), callOutcome: j.callOutcome ?? null } : x)))
       speak(j.reply)
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Something went wrong.'
@@ -149,6 +151,7 @@ export default function ReceptionistPage() {
                 {m.leadCaptured && <span className="mv-lead-ok"><Check /> Request saved for the team</span>}
               </div>
             ) : null}
+            {m.role === 'assistant' && !m.pending && <CallOutcomeCard outcome={m.callOutcome} />}
           </div>
         ))}
         {msgs.length === 0 && (

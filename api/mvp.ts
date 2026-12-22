@@ -23,7 +23,8 @@
  */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { ensureSchema, getSql, storageMode, type Row, type Sql } from './_lib/mvpDb.js'
-import { SHOWCASE_TENANTS, VERTICALS, verticalProfile, type VerticalId } from './_lib/mvpVerticals.js'
+import { callCenterTurn, type CallOutcome } from './_lib/mvpCallCenter.js'
+import { SHOWCASE_TENANTS, VERTICALS, verticalId, verticalProfile, type VerticalId } from './_lib/mvpVerticals.js'
 import { decodeAudio, groqKey, speakable, synthesize, transcribe, STT_MODEL, EDGE_VOICE, type DecodedAudio } from './_lib/mvpVoice.js'
 
 const PUBLIC_ORIGIN = 'https://agent-receptionist.vercel.app'
@@ -507,6 +508,23 @@ async function chat(request: Request, sql: Sql): Promise<Response> {
   const history = prev.map((r) => ({ role: String(r.role), content: String(r.content).slice(0, 1200) }))
   await saveMessage(sql, cid, tenant.slug, 'user', text, [], false, null)
 
+  // Call-center modes (Solar, Medical Insurance, Support Desk): compliance-first scripted handling + disposition.
+  const vid = verticalId(tenant.vertical)
+  const cc = callCenterTurn(vid, history, text, tenant.name)
+  if (cc && cc.reply) {
+    let ccReply = cc.reply
+    if (voice) ccReply = speakable(ccReply) || ccReply
+    const ccMs = Math.round(performance.now() - t0)
+    await saveMessage(sql, cid, tenant.slug, 'assistant', ccReply, [], cc.handoff, ccMs)
+    await sql.query('UPDATE mvp_conversations SET updated_at = $1 WHERE id = $2', [nowIso(), cid])
+    console.log(JSON.stringify({ ev: 'mvp_callcenter_turn', slug: tenant.slug, vertical: vid, disposition: cc.outcome.disposition, ms: ccMs }))
+    return json(200, {
+      ok: true, reply: ccReply, citations: [], handoff: cc.handoff, conversationId: cid, leadCaptured: false, leadId: null, channel,
+      bookingUrl: tenant.bookingUrl, grounded: false, engine: 'callcenter-script', latencyMs: ccMs, callOutcome: cc.outcome,
+    })
+  }
+  const supportOutcome: CallOutcome | null = cc ? cc.outcome : null
+
   const knowledge = await loadKnowledge(sql, tenant.slug)
   // Retrieval also looks at the previous visitor message, so short follow-ups ("and the price?") still find the topic.
   const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content ?? ''
@@ -569,6 +587,7 @@ async function chat(request: Request, sql: Sql): Promise<Response> {
   return json(200, {
     ok: true, reply, citations, handoff, conversationId: cid, leadCaptured, leadId, channel,
     bookingUrl: tenant.bookingUrl, grounded: citations.length > 0, engine, latencyMs: ms,
+    ...(supportOutcome ? { callOutcome: supportOutcome } : {}),
   })
 }
 
@@ -956,7 +975,7 @@ function templates(): Response {
   })
 }
 
-const ORDER: Record<VerticalId, number> = { dental: 0, hospitality: 1, callcenter: 2, custom: 3 }
+const ORDER: Record<VerticalId, number> = { dental: 0, hospitality: 1, callcenter: 2, solar: 3, medical_insurance: 4, custom: 5 }
 
 async function saasOverview(sql: Sql): Promise<Response> {
   const seeded = await ensureShowcaseTenants(sql)
@@ -1014,7 +1033,7 @@ async function saasOverview(sql: Sql): Promise<Response> {
 
   const sum = (k: 'conversations' | 'voice' | 'web' | 'widget' | 'leads' | 'bookings' | 'handoffs' | 'replies' | 'knowledge') => list.reduce((n, t) => n + t.stats[k], 0)
   const allLat = msgs.filter((x) => x.role === 'assistant').map((x) => Number(x.latency_ms)).filter((n) => Number.isFinite(n) && n > 0)
-  const verticalCounts = { dental: 0, hospitality: 0, callcenter: 0, custom: 0 } as Record<VerticalId, number>
+  const verticalCounts = { dental: 0, hospitality: 0, callcenter: 0, solar: 0, medical_insurance: 0, custom: 0 } as Record<VerticalId, number>
   for (const t of list) verticalCounts[t.verticalId]++
   return json(200, {
     ok: true,

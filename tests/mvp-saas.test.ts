@@ -11,6 +11,8 @@ const get = (qs: string) => GET(new Request(`${base}?${qs}`))
 const DENTAL = 'brightsmile-dental-clinic'
 const HOTEL = 'palm-oasis-hospitality'
 const DESK = 'swiftcare-support-desk'
+const SOLAR = 'sunpeak-solar-qualifier'
+const MED = 'carebridge-health-agency'
 
 beforeEach(() => {
   _resetDb()
@@ -45,17 +47,17 @@ test('vertical mapping handles canonical ids and legacy free text', () => {
 
 test('saas-overview seeds the 3 showcase verticals idempotently and lists KPIs', async () => {
   const a = await overview()
-  assert.deepEqual([...a.seeded].sort(), [DENTAL, HOTEL, DESK].sort())
+  assert.deepEqual([...a.seeded].sort(), [DENTAL, HOTEL, DESK, SOLAR, MED].sort())
   const b = await overview()
   assert.deepEqual(b.seeded, [])
-  assert.equal(b.tenants.length, 3)
-  assert.deepEqual(b.tenants.map((t) => t.verticalId), ['dental', 'hospitality', 'callcenter'])
-  assert.deepEqual(b.tenants.map((t) => t.bookingNoun), ['appointment', 'reservation', 'support ticket'])
-  assert.equal(b.kpis.businesses, 3)
+  assert.equal(b.tenants.length, 5)
+  assert.deepEqual(b.tenants.map((t) => t.verticalId), ['dental', 'hospitality', 'callcenter', 'solar', 'medical_insurance'])
+  assert.deepEqual(b.tenants.map((t) => t.bookingNoun), ['appointment', 'reservation', 'support ticket', 'consultation', 'licensed agent transfer'])
+  assert.equal(b.kpis.businesses, 5)
   assert.ok((b.kpis.knowledgeDocs as number) >= 30)
   for (const t of b.tenants) {
     assert.equal(t.showcase, true)
-    assert.ok(t.stats.knowledge >= 8, t.slug)
+    assert.ok(t.stats.knowledge >= 6, t.slug)
     assert.equal(t.links.voiceCall, `/r/${t.slug}?call=1`)
     assert.match(t.links.owner, new RegExp(`^/owner/${t.slug}\\?token=.+`))
   }
@@ -63,13 +65,13 @@ test('saas-overview seeds the 3 showcase verticals idempotently and lists KPIs',
 
 test('templates endpoint returns the 3 vertical presets and presets can be onboarded', async () => {
   const j = await (await get('action=templates')).json()
-  assert.deepEqual(j.templates.map((t: { id: string }) => t.id), ['dental', 'hospitality', 'callcenter'])
+  assert.deepEqual(j.templates.map((t: { id: string }) => t.id), ['dental', 'hospitality', 'callcenter', 'solar', 'medical_insurance'])
   for (const t of j.templates) {
     assert.match(t.preset.services, /\|/, t.id)
     const r = await post('create-tenant', t.preset)
     const c = await r.json()
     assert.equal(r.status, 200, JSON.stringify(c))
-    assert.ok(c.knowledgeChunks >= 8)
+    assert.ok(c.knowledgeChunks >= 6)
   }
 })
 
@@ -158,7 +160,7 @@ test('multi-tenant isolation: knowledge never leaks across verticals', async () 
   const c = await chat(DESK, 'Do you have beach cabanas or teeth whitening?')
   assert.doesNotMatch(JSON.stringify(c), /450 per cabana|1,200/)
   const o = await overview()
-  for (const t of o.tenants) assert.equal(t.stats.knowledge >= 8, true)
+  for (const t of o.tenants) assert.equal(t.stats.knowledge >= 6, true)
 })
 
 test('multi-tenant isolation: owner token of tenant A is rejected on tenant B; leads stay per tenant', async () => {
@@ -194,7 +196,7 @@ test('custom business via create-tenant, then live knowledge add / edit / delete
   assert.equal(row.verticalId, 'custom')
   assert.equal(row.showcase, false)
   assert.equal(row.links.owner, `/owner/${j.slug}`, 'non-showcase owner tokens are not exposed publicly')
-  assert.equal(o.kpis.businesses, 4)
+  assert.equal(o.kpis.businesses, 6)
 
   const add = await (await post('add-knowledge', { slug: j.slug, token, title: 'Is there a sauna?', content: 'Yes, a dry sauna is open during all studio hours.' })).json()
   assert.equal(add.ok, true, JSON.stringify(add))

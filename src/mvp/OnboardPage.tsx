@@ -10,13 +10,15 @@ const PRESET_CARDS = [
   { id: 'dental', label: 'Dental Clinic', hint: 'Appointments, treatments, insurance' },
   { id: 'hospitality', label: 'Hospitality & Venue', hint: 'Table & event reservations' },
   { id: 'callcenter', label: 'Call Center / Support', hint: 'Tickets, callbacks, escalation' },
+  { id: 'solar', label: 'Solar Call Center', hint: 'Qualification, objections, DNC' },
+  { id: 'medical_insurance', label: 'Medical Insurance', hint: 'Medicare / ACA fronter compliance' },
   { id: 'custom', label: 'Custom Business', hint: 'Start from a blank form' },
 ]
 const BLANK: Preset = { name: '', vertical: 'custom', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', hours: '', services: '', bookingUrl: '', bookingNotes: '', faqs: '', knowledgeText: '' }
 
 interface OnboardResult { slug: string; liveUrl: string; ownerUrl: string; embedSnippet: string; knowledgeChunks: number }
 
-const VERTICALS = ['dental', 'hospitality', 'callcenter', 'custom', 'clinic', 'salon', 'spa', 'hotel', 'restaurant', 'real estate', 'gym', 'other']
+const VERTICALS = ['dental', 'hospitality', 'callcenter', 'solar', 'medical_insurance', 'custom', 'clinic', 'salon', 'spa', 'hotel', 'restaurant', 'real estate', 'gym', 'other']
 
 const SAMPLE = {
   name: 'Harbour Glow Salon',

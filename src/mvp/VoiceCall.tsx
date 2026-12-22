@@ -3,7 +3,9 @@ import { CalendarCheck, MessageSquare, Mic, MicOff, PhoneOff, Send, Hand } from 
 
 export interface Citation { id: string; title: string; sourceType: string; snippet: string }
 export interface CallTenant { slug: string; name: string }
-export interface CallTurn { id: string; role: 'user' | 'assistant'; text: string; citations?: Citation[]; handoff?: boolean; leadCaptured?: boolean }
+import CallOutcomeCard, { type CallOutcome } from './CallOutcomeCard'
+import './saas.css'
+export interface CallTurn { id: string; role: 'user' | 'assistant'; text: string; citations?: Citation[]; handoff?: boolean; leadCaptured?: boolean; callOutcome?: CallOutcome | null }
 
 type CallState = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'handoff' | 'ended' | 'error'
 
@@ -211,7 +213,7 @@ export default function VoiceCall({ tenant, visitorId, embed, onClose, onBook }:
       if (myGen !== gen.current || endedRef.current) return
       if (!cr.ok || !cj.ok) throw new Error(cj.message || 'The receptionist could not answer')
       convId.current = cj.conversationId
-      addTurn({ id: crypto.randomUUID(), role: 'assistant', text: cj.reply, citations: cj.citations ?? [], handoff: Boolean(cj.handoff), leadCaptured: Boolean(cj.leadCaptured) })
+      addTurn({ id: crypto.randomUUID(), role: 'assistant', text: cj.reply, citations: cj.citations ?? [], handoff: Boolean(cj.handoff), leadCaptured: Boolean(cj.leadCaptured), callOutcome: cj.callOutcome ?? null })
       await say(cj.reply, myGen)
       if (myGen !== gen.current || endedRef.current) return
       if (cj.handoff) {
@@ -413,6 +415,7 @@ export default function VoiceCall({ tenant, visitorId, embed, onClose, onBook }:
                     {t.leadCaptured && <span className="mv-lead-ok">✓ Request saved for the team</span>}
                   </div>
                 ) : null}
+                {t.role === 'assistant' && <CallOutcomeCard outcome={t.callOutcome} />}
               </div>
             ))}
             {state === 'thinking' && <div className="vc-turn assistant"><span className="vc-role">Receptionist</span><p className="mv-typing" aria-label="Thinking"><i /><i /><i /></p></div>}
