@@ -33,7 +33,7 @@ interface Overview {
 const VERTICAL_ICON: Record<VerticalId, typeof Users> = { dental: Stethoscope, hospitality: UtensilsCrossed, callcenter: Headset, solar: Sun, medical_insurance: ShieldCheck, custom: Building2 }
 const FILTERS: Array<{ id: 'all' | VerticalId; label: string }> = [
   { id: 'all', label: 'All' }, { id: 'dental', label: 'Dental' }, { id: 'hospitality', label: 'Hospitality' },
-  { id: 'callcenter', label: 'Call Center' }, { id: 'custom', label: 'Custom' },
+  { id: 'callcenter', label: 'Call Center' }, { id: 'solar', label: 'Solar' }, { id: 'medical_insurance', label: 'Medical Insurance' }, { id: 'custom', label: 'Custom' },
 ]
 const fmtMs = (n: number | null | undefined) => (n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(1) + 's' : n + ' ms')
 
