@@ -89,9 +89,19 @@ const SCENARIOS: Scenario[] = [
 type Status = 'pending' | 'running' | 'pass' | 'fail'
 interface QaResult { id: string; vertical: string; check: string; status: Status; latencyMs?: number; detail?: string }
 
+let setQaWait: (s: string) => void = () => {}
 async function call(action: string, body?: unknown) {
   const t0 = performance.now()
-  const res = await fetch('/api/mvp?action=' + action, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined)
+  const send = () => fetch('/api/mvp?action=' + action, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined)
+  let res = await send()
+  // The public chat API allows 15 messages per minute per connection; the full suite sends more,
+  // so wait out a 429 instead of reporting a false failure.
+  for (let i = 0; i < 3 && res.status === 429; i++) {
+    setQaWait('Rate limit reached, waiting 20s before retrying…')
+    await new Promise((r) => setTimeout(r, 20000))
+    res = await send()
+  }
+  setQaWait('')
   return { res, ms: Math.round(performance.now() - t0) }
 }
 
@@ -110,6 +120,8 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
   }, [])
   const [rows, setRows] = useState<QaResult[]>(plan)
   const [running, setRunning] = useState(false)
+  const [wait, setWait] = useState('')
+  useEffect(() => { setQaWait = setWait; return () => { setQaWait = () => {} } }, [])
   const set = (id: string, patch: Partial<QaResult>) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)))
 
   async function run() {
@@ -201,7 +213,7 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
       <div className="od-card">
         <div className="od-card-head">
           <div><h2><FlaskConical size={16} /> Live SaaS QA / stress test</h2><p>Runs {rows.length} real API checks against production across all 5 showcase verticals, including advanced Solar and Medical Insurance call-center scenarios: grounded answers with citations, refusals, lead capture, tenant isolation and voice TTS.</p></div>
-          <button type="button" className="od-btn od-btn-primary" onClick={() => void run()} disabled={running}><Play size={15} /> {running ? 'Running…' : done.length ? 'Run again' : 'Run all checks'}</button>
+          <button type="button" className="od-btn od-btn-primary" onClick={() => void run()} disabled={running}><Play size={15} /> {running ? (wait || 'Running…') : done.length ? 'Run again' : 'Run all checks'}</button>
         </div>
         <div className="sd-qa-summary">
           <span><strong>{passed}</strong> / {rows.length} passed</span>
