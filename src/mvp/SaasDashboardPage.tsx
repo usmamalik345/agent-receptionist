@@ -54,6 +54,12 @@ const QA: QaCase[] = [
   { vertical: 'Hospitality', slug: 'palm-oasis-hospitality', inScope: 'What time is Sunday brunch and how much is it?', expect: /brunch|295/i, outOfScope: 'What is the capital of Mongolia?', lead: 'Table reservation for 4' },
   { vertical: 'Call Center', slug: 'swiftcare-support-desk', inScope: 'What is your return policy?', expect: /return|14 days/i, outOfScope: 'Who won the last football world cup?', lead: 'Support ticket for delayed order' },
 ]
+// Isolation probe asks each vertical only about the OTHER verticals' distinctive facts.
+const PROBE: Record<string, string> = {
+  'brightsmile-dental-clinic': 'What time is the Palm Oasis Sunday brunch and what is the SwiftCare refund policy?',
+  'palm-oasis-hospitality': 'How much is a BrightSmile dental implant and what is the SwiftCare refund policy?',
+  'swiftcare-support-desk': 'How much is BrightSmile teeth whitening and do you have Palm Oasis beach cabanas?',
+}
 const FOREIGN: Record<string, RegExp> = {
   'brightsmile-dental-clinic': /palm oasis|swiftcare|brunch|refund/i,
   'palm-oasis-hospitality': /brightsmile|swiftcare|implant|refund/i,
@@ -120,7 +126,7 @@ function QaRunner({ tenants }: { tenants: TenantRow[] }) {
         const t0 = performance.now()
         const other = tenants.find((t) => t.showcase && t.slug !== q.slug && t.links.owner.includes('token='))
         const otherToken = other ? new URL(other.links.owner, location.origin).searchParams.get('token') ?? '' : ''
-        const { res } = await call('chat', { slug: q.slug, text: 'Tell me about Palm Oasis brunch, BrightSmile implants and SwiftCare refunds.', visitorId: tag })
+        const { res } = await call('chat', { slug: q.slug, text: PROBE[q.slug], visitorId: tag })
         const j = await res.json()
         const cites = (j.citations ?? []) as Array<{ snippet?: string; title?: string }>
         const leak = foreign.test(String(j.reply)) || cites.some((c) => foreign.test((c.title ?? '') + ' ' + (c.snippet ?? '')))
@@ -234,6 +240,11 @@ export default function SaasDashboardPage() {
   useEffect(() => { document.title = 'Master SaaS Dashboard · AI Receptionist'; void load() }, [load])
 
   const go = (v: View) => { setView(v); setMenu(false); try { history.replaceState(null, '', '/dashboard#' + v) } catch { /* ignore */ } }
+  useEffect(() => {
+    const onHash = () => { const h = location.hash.slice(1); if (h === 'qa' || h === 'businesses' || h === 'overview') setView(h) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const tenants = data?.tenants ?? []
   const shown = tenants.filter((t) => filter === 'all' || t.verticalId === filter)
   const k = data?.kpis
