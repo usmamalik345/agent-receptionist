@@ -225,3 +225,91 @@ test('speakable strips markdown, links and list markers', async () => {
   assert.equal(speakable('- **Open** daily\n- Call us at [our site](https://x.com)'), 'Open daily. Call us at our site')
   assert.ok('error' in decodeAudio(undefined, ''))
 })
+
+// ---- Owner dashboard: enriched analytics + knowledge/settings management ----
+test('owner response includes dailySeries, leadStatusCounts, channelBreakdown, knowledge and editable tenant fields', async () => {
+  const j = await onboardSample()
+  const token = new URL(j.ownerUrl).searchParams.get('token')!
+  await post('chat', { slug: j.slug, text: 'Do you take walk-ins?', channel: 'web' })
+  await post('chat', { slug: j.slug, text: 'Is there parking?', channel: 'widget' })
+  await post('chat', { slug: j.slug, text: 'What are your opening hours?', channel: 'voice' })
+  await post('lead', { slug: j.slug, name: 'Omar', contact: 'omar@example.com', leadType: 'callback' })
+  const o = await (await get('action=owner&slug=' + j.slug + '&token=' + token)).json()
+  assert.equal(o.tenant.timezone, 'Asia/Dubai')
+  assert.equal(o.tenant.hours, sample.hours)
+  assert.equal(o.tenant.services.length, 3)
+  assert.ok(Array.isArray(o.knowledge) && o.knowledge.length >= 6)
+  for (const k of ['id', 'title', 'sourceType', 'content', 'createdAt']) assert.ok(k in o.knowledge[0], k)
+  assert.ok(o.knowledge.some((k: { sourceType: string }) => k.sourceType === 'hours'))
+  const ds = o.analytics.dailySeries
+  assert.equal(ds.length, 7)
+  const today = ds[6]
+  assert.equal(today.conversations, 3)
+  assert.equal(today.voiceCalls, 1)
+  assert.equal(today.leads, 1)
+  assert.equal(ds.reduce((n: number, d: { conversations: number }) => n + d.conversations, 0), 3)
+  assert.deepEqual(o.analytics.channelBreakdown, { voice: 1, web: 1, widget: 1 })
+  assert.deepEqual(o.analytics.leadStatusCounts, { new: 1, contacted: 0, booked: 0, closed: 0 })
+})
+
+test('update-tenant is owner-protected and refreshes generated knowledge so answers use new info', async () => {
+  const j = await onboardSample()
+  const token = new URL(j.ownerUrl).searchParams.get('token')!
+  assert.equal((await post('update-tenant', { slug: j.slug, token: 'wrong', name: 'X' })).status, 401)
+  assert.equal((await post('update-tenant', { slug: j.slug, token, timezone: 'Mars/Olympus' })).status, 400)
+  assert.equal((await post('update-tenant', { slug: j.slug, token, name: 'A' })).status, 400)
+  assert.equal((await post('update-tenant', { slug: j.slug, token, bookingUrl: 'not a url' })).status, 400)
+  const before = await (await get('action=owner&slug=' + j.slug + '&token=' + token)).json()
+  const faqCount = before.knowledge.filter((k: { sourceType: string }) => k.sourceType === 'faq').length
+  const r = await post('update-tenant', {
+    slug: j.slug, token, name: 'Harbour Glow Beauty', hours: 'Mon–Sun 9am–9pm',
+    services: 'Haircut | AED 150 | 45 min\nKeratin treatment | AED 600', bookingUrl: 'www.example.com/new-booking',
+  })
+  const u = await r.json()
+  assert.equal(r.status, 200, JSON.stringify(u))
+  assert.equal(u.tenant.name, 'Harbour Glow Beauty')
+  assert.equal(u.tenant.bookingUrl, 'https://www.example.com/new-booking')
+  const hours = u.knowledge.filter((k: { sourceType: string }) => k.sourceType === 'hours')
+  assert.equal(hours.length, 1, 'old hours chunk replaced, not duplicated')
+  assert.equal(hours[0].content, 'Mon–Sun 9am–9pm')
+  const svc = u.knowledge.find((k: { sourceType: string }) => k.sourceType === 'services')
+  assert.match(svc.content, /Keratin treatment — AED 600/)
+  assert.doesNotMatch(svc.content, /Manicure/)
+  assert.match(u.knowledge.find((k: { sourceType: string }) => k.sourceType === 'booking').content, /new-booking/)
+  assert.equal(u.knowledge.filter((k: { sourceType: string }) => k.sourceType === 'faq').length, faqCount, 'FAQs untouched')
+  assert.ok(u.knowledge.some((k: { sourceType: string }) => k.sourceType === 'text'), 'notes untouched')
+  const pub = await (await get('action=tenant&slug=' + j.slug)).json()
+  assert.equal(pub.tenant.hours, 'Mon–Sun 9am–9pm')
+  assert.equal(pub.tenant.services.length, 2)
+  const c = await (await post('chat', { slug: j.slug, text: 'What are your opening hours?' })).json()
+  assert.match(c.reply, /9am–9pm/)
+  assert.doesNotMatch(c.reply, /Sun closed/)
+})
+
+test('add-knowledge and delete-knowledge manage FAQs, notes and PDFs with owner token', async () => {
+  const j = await onboardSample()
+  const token = new URL(j.ownerUrl).searchParams.get('token')!
+  assert.equal((await post('add-knowledge', { slug: j.slug, token: 'bad', sourceType: 'faq', title: 'Q', content: 'A' })).status, 401)
+  assert.equal((await post('add-knowledge', { slug: j.slug, token, sourceType: 'faq', title: 'Only question?' })).status, 400)
+  assert.equal((await post('add-knowledge', { slug: j.slug, token, sourceType: 'weird', content: 'hello there' })).status, 400)
+  const a = await (await post('add-knowledge', { slug: j.slug, token, sourceType: 'faq', title: 'Do you offer bridal packages?', content: 'Yes, bridal hair and makeup packages start at AED 900.' })).json()
+  assert.equal(a.ok, true)
+  assert.equal(a.items.length, 1)
+  assert.equal(a.items[0].sourceType, 'faq')
+  const n = await (await post('add-knowledge', { slug: j.slug, token, sourceType: 'text', title: 'Loyalty', content: 'Loyalty members get 10% off every fifth visit.' })).json()
+  assert.equal(n.items[0].sourceType, 'text')
+  const c = await (await post('chat', { slug: j.slug, text: 'Do you offer bridal packages?' })).json()
+  assert.match(c.reply, /bridal/i)
+  const pdf = await post('add-knowledge', { slug: j.slug, token, pdfBase64: Buffer.from('not a pdf').toString('base64'), pdfName: 'x.pdf' })
+  assert.equal(pdf.status, 400)
+
+  const id = a.items[0].id
+  assert.equal((await post('delete-knowledge', { slug: j.slug, token: 'bad', id })).status, 401)
+  assert.equal((await post('delete-knowledge', { slug: j.slug, token, id: 'does-not-exist-123' })).status, 404)
+  const d = await (await post('delete-knowledge', { slug: j.slug, token, id })).json()
+  assert.equal(d.deleted, id)
+  assert.ok(!d.knowledge.some((k: { id: string }) => k.id === id))
+  const o = await (await get('action=owner&slug=' + j.slug + '&token=' + token)).json()
+  assert.ok(!o.knowledge.some((k: { id: string }) => k.id === id))
+  assert.ok(o.knowledge.some((k: { title: string }) => k.title === 'Loyalty'))
+})

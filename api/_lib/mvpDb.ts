@@ -152,6 +152,18 @@ function connectMemory(): Sql {
         if (r) r.status = p[0]
         return r ? [{ id: r.id }] : []
       }
+      if (/^update mvp_tenants set/i.test(s)) {
+        const r = rows.find((x) => x.slug === p[6])
+        if (r) { r.name = p[0]; r.vertical = p[1]; r.timezone = p[2]; r.hours = p[3]; r.services_json = p[4]; r.booking_url = p[5] }
+        return []
+      }
+      if (/^delete from mvp_knowledge/i.test(s)) {
+        const gen = /source_type in/i.test(s)
+        m.knowledge = rows.filter((x) => gen
+          ? !(x.tenant_slug === p[0] && ['profile', 'hours', 'services', 'booking'].includes(String(x.source_type)))
+          : !(x.id === p[0] && x.tenant_slug === p[1]))
+        return []
+      }
       if (/^update mvp_conversations set updated_at/i.test(s)) {
         const r = rows.find((x) => x.id === p[1])
         if (r) r.updated_at = p[0]

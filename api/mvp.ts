@@ -9,6 +9,9 @@
  *   GET  ?action=owner&slug=&token=   owner dashboard: analytics, leads, conversations
  *   POST ?action=lead-status   owner updates a lead status (new | contacted | booked | closed)
  *   GET  ?action=health        storage mode and model availability (no secrets)
+ *   POST ?action=update-tenant     owner edits business profile, hours, services, booking link (regenerates those knowledge chunks)
+ *   POST ?action=add-knowledge     owner adds an FAQ, text note or text-PDF to the knowledge base
+ *   POST ?action=delete-knowledge  owner deletes one knowledge item by id
  *   POST ?action=stt           voice call: caller audio (base64) -> transcript (Groq Whisper)
  *   POST ?action=tts           voice call: receptionist text -> natural neural speech (audio/mpeg or audio/wav)
  *
@@ -592,11 +595,12 @@ async function owner(request: Request, url: URL, sql: Sql): Promise<Response> {
   const tenant = await loadTenant(sql, slug)
   if (!tenant || !tokenOk(token, tenant.ownerToken)) return json(401, { ok: false, error: 'unauthorized' })
 
-  const [convs, msgs, leads, voiceRows] = await Promise.all([
+  const [convs, msgs, leads, voiceRows, knowledge] = await Promise.all([
     sql.query('SELECT * FROM mvp_conversations WHERE tenant_slug = $1 ORDER BY updated_at DESC LIMIT 50', [slug]),
     sql.query('SELECT * FROM mvp_messages WHERE tenant_slug = $1 ORDER BY created_at ASC LIMIT 3000', [slug]),
     sql.query('SELECT * FROM mvp_leads WHERE tenant_slug = $1 ORDER BY created_at DESC LIMIT 500', [slug]),
-    sql.query('SELECT channel FROM mvp_conversations WHERE tenant_slug = $1', [slug]),
+    sql.query('SELECT channel, created_at FROM mvp_conversations WHERE tenant_slug = $1', [slug]),
+    knowledgeList(sql, slug),
   ])
   const voiceCalls = voiceRows.filter((c) => c.channel === 'voice').length
   const assistant = msgs.filter((m) => m.role === 'assistant')
@@ -625,7 +629,15 @@ async function owner(request: Request, url: URL, sql: Sql): Promise<Response> {
       groundedRate: assistant.length ? Math.round((grounded.length / assistant.length) * 100) : 0,
       newLeads: count('new'),
       p50LatencyMs: lat.length ? lat[Math.floor((lat.length - 1) * 0.5)] : null,
+      dailySeries: dailySeries(voiceRows, leads, tenant.timezone),
+      leadStatusCounts: { new: count('new'), contacted: count('contacted'), booked: count('booked'), closed: count('closed') },
+      channelBreakdown: {
+        voice: voiceRows.filter((c) => c.channel === 'voice').length,
+        web: voiceRows.filter((c) => c.channel !== 'voice' && c.channel !== 'widget').length,
+        widget: voiceRows.filter((c) => c.channel === 'widget').length,
+      },
     },
+    knowledge,
     leads: leads.map((l) => ({
       id: String(l.id), conversationId: l.conversation_id ? String(l.conversation_id) : null, name: l.name ?? '', contact: l.contact ?? '', service: l.service ?? '',
       preferredTime: l.preferred_time ?? '', notes: l.notes ?? '', leadType: String(l.lead_type), status: String(l.status), createdAt: String(l.created_at),
@@ -653,6 +665,166 @@ async function leadStatus(request: Request, sql: Sql): Promise<Response> {
   const rows = await sql.query('UPDATE mvp_leads SET status = $1 WHERE id = $2 AND tenant_slug = $3 RETURNING id', [status, id, slug])
   if (!rows.length) return json(404, { ok: false, error: 'not_found' })
   return json(200, { ok: true, leadId: id, status })
+}
+
+/** Authenticate an owner management request from its JSON body ({ slug, token }). */
+async function ownerFromBody(b: Record<string, unknown>, sql: Sql): Promise<{ tenant: Tenant; slug: string } | Response> {
+  const slug = str(b.slug, 64).toLowerCase()
+  const tenant = await loadTenant(sql, slug)
+  if (!tenant || !tokenOk(str(b.token, 100), tenant.ownerToken)) return json(401, { ok: false, error: 'unauthorized' })
+  return { tenant, slug }
+}
+
+async function knowledgeList(sql: Sql, slug: string) {
+  const rows = await sql.query('SELECT id, title, content, source_type, created_at FROM mvp_knowledge WHERE tenant_slug = $1 ORDER BY created_at ASC LIMIT 400', [slug])
+  return rows.map((r) => ({ id: String(r.id), title: String(r.title), content: String(r.content), sourceType: String(r.source_type), createdAt: String(r.created_at) }))
+}
+
+const servicesText = (services: Service[]) => services.map((s) => s.name + (s.price ? ' — ' + s.price : '') + (s.duration ? ' (' + s.duration + ')' : '')).join('\n')
+
+/**
+ * Rebuild the generated profile / hours / services / booking knowledge chunks from the tenant row,
+ * so the receptionist answers with the owner's latest settings right away. Owner-added FAQs,
+ * notes and PDFs are left untouched. Booking notes added at onboarding are preserved.
+ */
+async function refreshGeneratedKnowledge(sql: Sql, t: Tenant): Promise<void> {
+  const before = await knowledgeList(sql, t.slug)
+  const oldBooking = before.find((k) => k.sourceType === 'booking')
+  const bookingNotes = oldBooking ? oldBooking.content.split('\n').filter((l) => !/^Book online here:/i.test(l.trim())).join('\n').trim() : ''
+  await sql.query("DELETE FROM mvp_knowledge WHERE tenant_slug = $1 AND source_type IN ('profile', 'hours', 'services', 'booking')", [t.slug])
+  const chunks: Array<{ title: string; content: string; sourceType: string }> = [
+    { title: 'About the business', content: t.name + ' is a ' + t.vertical + ' business.', sourceType: 'profile' },
+  ]
+  if (t.hours) chunks.push({ title: 'Opening hours', content: t.hours, sourceType: 'hours' })
+  if (t.services.length) chunks.push({ title: 'Services and prices', content: servicesText(t.services), sourceType: 'services' })
+  if (t.bookingUrl || bookingNotes) chunks.push({ title: 'Booking', content: [t.bookingUrl ? 'Book online here: ' + t.bookingUrl : '', bookingNotes].filter(Boolean).join('\n'), sourceType: 'booking' })
+  const base = Date.now()
+  for (let i = 0; i < chunks.length; i++) {
+    const c = chunks[i]
+    await sql.query('INSERT INTO mvp_knowledge (id, tenant_slug, title, content, source_type, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [randomUUID(), t.slug, c.title, c.content, c.sourceType, new Date(base + i).toISOString()])
+  }
+}
+
+async function updateTenant(request: Request, sql: Sql): Promise<Response> {
+  const b = await readBody(request)
+  if (!b) return json(400, { ok: false, error: 'bad_json' })
+  const auth = await ownerFromBody(b, sql)
+  if (auth instanceof Response) return auth
+  const cur = auth.tenant
+  const name = b.name === undefined ? cur.name : str(b.name, 80)
+  const vertical = b.vertical === undefined ? cur.vertical : str(b.vertical, 40).toLowerCase() || 'other'
+  const timezone = b.timezone === undefined ? cur.timezone : str(b.timezone, 60) || 'UTC'
+  const hours = b.hours === undefined ? cur.hours : hoursText(b.hours)
+  const services = b.services === undefined ? cur.services : servicesInput(b.services)
+  let bookingUrl = b.bookingUrl === undefined ? cur.bookingUrl ?? '' : str(b.bookingUrl, 500)
+  if (bookingUrl && /^www\./i.test(bookingUrl)) bookingUrl = 'https://' + bookingUrl
+
+  const errors: string[] = []
+  if (name.length < 2) errors.push('Business name is required.')
+  if (bookingUrl && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(bookingUrl)) errors.push('Booking link must be a full URL starting with https://')
+  try { new Intl.DateTimeFormat('en', { timeZone: timezone }) } catch { errors.push('Unknown timezone.') }
+  if (errors.length) return json(400, { ok: false, error: 'validation', errors })
+
+  await sql.query(
+    'UPDATE mvp_tenants SET name = $1, vertical = $2, timezone = $3, hours = $4, services_json = $5, booking_url = $6 WHERE slug = $7',
+    [name, vertical, timezone, hours, JSON.stringify(services), bookingUrl || null, cur.slug],
+  )
+  const updated = (await loadTenant(sql, cur.slug))!
+  await refreshGeneratedKnowledge(sql, updated)
+  return json(200, {
+    ok: true,
+    tenant: { slug: updated.slug, name: updated.name, vertical: updated.vertical, timezone: updated.timezone, hours: updated.hours, services: updated.services, bookingUrl: updated.bookingUrl },
+    knowledge: await knowledgeList(sql, cur.slug),
+  })
+}
+
+const ADD_TYPES = new Set(['faq', 'text', 'pdf'])
+async function addKnowledge(request: Request, sql: Sql): Promise<Response> {
+  const b = await readBody(request)
+  if (!b) return json(400, { ok: false, error: 'bad_json' })
+  const auth = await ownerFromBody(b, sql)
+  if (auth instanceof Response) return auth
+  const slug = auth.slug
+  const pdfB64 = typeof b.pdfBase64 === 'string' ? b.pdfBase64 : ''
+  let sourceType = str(b.sourceType, 12).toLowerCase() || (pdfB64 ? 'pdf' : 'text')
+  if (pdfB64) sourceType = 'pdf'
+  if (!ADD_TYPES.has(sourceType)) return json(400, { ok: false, error: 'bad_source_type', message: 'sourceType must be faq, text or pdf.' })
+  const title = str(b.title, 300)
+  const content = str(b.content, 40_000)
+
+  const existing = await knowledgeList(sql, slug)
+  if (existing.length >= 380) return json(400, { ok: false, error: 'knowledge_full', message: 'This knowledge base is full. Delete some items before adding more.' })
+
+  const chunks: Array<{ title: string; content: string; sourceType: string }> = []
+  if (pdfB64) {
+    let pdfText = ''
+    try { pdfText = await extractPdfText(pdfB64) } catch (e) {
+      const m = e instanceof Error ? e.message : ''
+      return json(400, { ok: false, error: m === 'pdf_too_large' ? 'pdf_too_large' : 'pdf_unreadable', message: m === 'pdf_too_large' ? 'The PDF is larger than 2 MB.' : 'Could not read that PDF. If it is a scanned image, paste the text instead.' })
+    }
+    if (pdfText.replace(/\s/g, '').length < 20) return json(400, { ok: false, error: 'pdf_no_text', message: 'That PDF has no readable text (it may be scanned). Please paste the text instead.' })
+    const baseName = title || str(b.pdfName, 80) || 'Uploaded PDF'
+    const parts = chunkText(pdfText)
+    parts.forEach((c, i) => chunks.push({ title: parts.length > 1 ? baseName + ' · part ' + (i + 1) : baseName, content: c, sourceType: 'pdf' }))
+  } else if (sourceType === 'faq') {
+    if (!title || !content) return json(400, { ok: false, error: 'validation', errors: ['An FAQ needs both a question (title) and an answer.'] })
+    chunks.push({ title, content: content.slice(0, 1500), sourceType: 'faq' })
+  } else {
+    if (content.length < 3) return json(400, { ok: false, error: 'validation', errors: ['Add some text for the note.'] })
+    const parts = chunkText(content)
+    parts.forEach((c, i) => chunks.push({ title: (title || 'Business note') + (parts.length > 1 ? ' · part ' + (i + 1) : ''), content: c, sourceType: 'text' }))
+  }
+  const added: string[] = []
+  const base = Date.now()
+  for (let i = 0; i < chunks.length; i++) {
+    const c = chunks[i]
+    const id = randomUUID()
+    added.push(id)
+    await sql.query('INSERT INTO mvp_knowledge (id, tenant_slug, title, content, source_type, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, slug, c.title, c.content, c.sourceType, new Date(base + i).toISOString()])
+  }
+  const knowledge = await knowledgeList(sql, slug)
+  return json(200, { ok: true, added, items: knowledge.filter((k) => added.includes(k.id)), knowledge })
+}
+
+async function deleteKnowledge(request: Request, sql: Sql): Promise<Response> {
+  const b = await readBody(request)
+  if (!b) return json(400, { ok: false, error: 'bad_json' })
+  const auth = await ownerFromBody(b, sql)
+  if (auth instanceof Response) return auth
+  const id = str(b.id ?? b.knowledgeId, 64)
+  const items = await knowledgeList(sql, auth.slug)
+  if (!id || !items.some((k) => k.id === id)) return json(404, { ok: false, error: 'not_found' })
+  await sql.query('DELETE FROM mvp_knowledge WHERE id = $1 AND tenant_slug = $2', [id, auth.slug])
+  return json(200, { ok: true, deleted: id, knowledge: await knowledgeList(sql, auth.slug) })
+}
+
+/** Last 7 calendar days (in the business timezone), oldest first. */
+function dailySeries(convs: Row[], leads: Row[], tz: string) {
+  const fmt = (d: Date) => {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d) } catch { return d.toISOString().slice(0, 10) }
+  }
+  const days: Array<{ date: string; label: string; conversations: number; voiceCalls: number; leads: number }> = []
+  const now = Date.now()
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now - i * 86_400_000)
+    const date = fmt(d)
+    let label = date.slice(5)
+    try { label = new Intl.DateTimeFormat('en', { timeZone: tz, weekday: 'short' }).format(d) } catch { /* keep */ }
+    days.push({ date, label, conversations: 0, voiceCalls: 0, leads: 0 })
+  }
+  const idx = new Map(days.map((d, i) => [d.date, i]))
+  const dayOf = (v: unknown) => { const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? '' : fmt(d) }
+  for (const c of convs) {
+    const i = idx.get(dayOf(c.created_at))
+    if (i == null) continue
+    days[i].conversations++
+    if (c.channel === 'voice') days[i].voiceCalls++
+  }
+  for (const l of leads) {
+    const i = idx.get(dayOf(l.created_at))
+    if (i != null) days[i].leads++
+  }
+  return days
 }
 
 // ---- voice call: speech-to-text and text-to-speech ----
@@ -752,6 +924,9 @@ async function route(request: Request): Promise<Response> {
     if (action === 'lead' && method === 'POST') return await lead(request, sql)
     if (action === 'owner' && method === 'GET') return await owner(request, url, sql)
     if (action === 'lead-status' && method === 'POST') return await leadStatus(request, sql)
+    if (action === 'update-tenant' && method === 'POST') return await updateTenant(request, sql)
+    if (action === 'add-knowledge' && method === 'POST') return await addKnowledge(request, sql)
+    if (action === 'delete-knowledge' && method === 'POST') return await deleteKnowledge(request, sql)
     if (action === 'stt' && method === 'POST') return await stt(request, sql)
     if (action === 'tts' && method === 'POST') return await tts(request, sql)
     return json(action ? 405 : 400, { ok: false, error: action ? 'method_not_allowed' : 'missing_action' })
