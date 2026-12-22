@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUp, CalendarCheck, Mic, PhoneCall, Volume2, VolumeX, X } from 'lucide-react'
 import './mvp.css'
+import VoiceCall, { type CallTurn } from './VoiceCall'
 
 interface Service { name: string; price?: string; duration?: string }
 interface Tenant { slug: string; name: string; vertical: string; timezone: string; hours: string; services: Service[]; bookingUrl: string | null }
@@ -41,6 +42,14 @@ export default function ReceptionistPage() {
   const [leadBusy, setLeadBusy] = useState(false)
   const threadRef = useRef<HTMLDivElement>(null)
   const recRef = useRef<Recognition | null>(null)
+  const [inCall, setInCall] = useState(false)
+
+  function closeCall(turns: CallTurn[]) {
+    setInCall(false)
+    // Keep the call transcript in the chat thread so the visitor can read what was said.
+    const spoken = turns.filter((t, i) => !(i === 0 && t.role === 'assistant'))
+    if (spoken.length) setMsgs((m) => [...m, ...spoken.map((t) => ({ id: t.id, role: t.role, text: t.text, citations: t.citations, handoff: t.handoff, leadCaptured: t.leadCaptured }))])
+  }
 
   useEffect(() => {
     let alive = true
@@ -122,6 +131,7 @@ export default function ReceptionistPage() {
       <header className="mv-top mv-chat-top">
         <div className="mv-brand"><span className="mv-mark">{tenant.name.slice(0, 1).toUpperCase()}</span><div><strong>{tenant.name}</strong><span className="mv-online"><i /> AI receptionist · online</span></div></div>
         <div className="mv-top-actions">
+          <button type="button" className="mv-btn mv-btn-call mv-small" onClick={() => { speechSynthesis?.cancel(); setInCall(true) }}><PhoneCall size={15} /> Call Receptionist</button>
           <button type="button" className="mv-icon" onClick={() => { setVoiceOn((v) => !v); if (voiceOn) speechSynthesis?.cancel() }} aria-pressed={voiceOn} aria-label={voiceOn ? 'Mute spoken replies' : 'Speak replies aloud'}>{voiceOn ? <Volume2 size={17} /> : <VolumeX size={17} />}</button>
           <button type="button" className="mv-btn mv-btn-ghost mv-small" onClick={() => setDrawer(true)}><CalendarCheck size={15} /> Book / callback</button>
         </div>
@@ -145,6 +155,8 @@ export default function ReceptionistPage() {
           <div className="mv-chips">{chips.map((c) => <button key={c} type="button" onClick={() => void send(c)}>{c}</button>)}</div>
         )}
       </main>
+
+      {inCall && <VoiceCall tenant={tenant} visitorId={visitorId()} embed={embed} onClose={closeCall} onBook={() => setDrawer(true)} />}
 
       {drawer && (
         <div className="mv-drawer" role="dialog" aria-label="Request a booking or callback">

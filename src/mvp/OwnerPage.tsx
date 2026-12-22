@@ -9,7 +9,7 @@ interface Message { id: string; role: string; content: string; citations: Citati
 interface Conversation { id: string; channel: string; createdAt: string; updatedAt: string; handoff: boolean; messages: Message[] }
 interface OwnerData {
   tenant: { slug: string; name: string; vertical: string; bookingUrl: string | null }
-  analytics: { conversations: number; messages: number; leads: number; bookings: number; handoffs: number; groundedReplies: number; groundedRate: number; newLeads: number; p50LatencyMs: number | null }
+  analytics: { conversations: number; messages: number; leads: number; bookings: number; handoffs: number; groundedReplies: number; groundedRate: number; newLeads: number; p50LatencyMs: number | null; voiceCalls?: number }
   leads: Lead[]
   conversations: Conversation[]
 }
@@ -69,6 +69,7 @@ export default function OwnerPage() {
   const a = data.analytics
   const kpis: Array<[string, string | number, string?]> = [
     ['Conversations', a.conversations],
+    ['Voice Calls', a.voiceCalls ?? data.conversations.filter((c) => c.channel === 'voice').length, 'Live voice call mode'],
     ['Leads & requests', a.leads, `${a.newLeads} new`],
     ['Booking requests', a.bookings],
     ['Handed to team', a.handoffs],
@@ -124,7 +125,7 @@ export default function OwnerPage() {
                 <div key={c.id} className="mv-card mv-conv">
                   <button type="button" className="mv-conv-head" onClick={() => setOpen(isOpen ? null : c.id)} aria-expanded={isOpen}>
                     <span className="mv-conv-title">{first.slice(0, 90)}</span>
-                    <span className="mv-conv-meta">{c.channel} · {when(c.updatedAt)} · {c.messages.length} messages {c.handoff && <span className="mv-handoff">Passed to the team</span>}</span>
+                    <span className="mv-conv-meta"><span className={`mv-channel ${c.channel === 'voice' ? 'is-voice' : ''}`}>{c.channel === 'voice' ? '📞 Voice Call' : c.channel === 'widget' ? 'Widget Chat' : 'Web Chat'}</span> · {when(c.updatedAt)} · {c.messages.length} messages {c.handoff && <span className="mv-handoff">Passed to the team</span>}</span>
                   </button>
                   {isOpen && (
                     <div className="mv-conv-body">

@@ -149,3 +149,79 @@ test('retrieval, chunking and fallback helpers', () => {
   const f = fallbackAnswer({ slug: 's', name: 'X', vertical: 'v', timezone: 'UTC', hours: 'Mon-Fri 9-5', services: [], bookingUrl: null, ownerToken: 't', createdAt: '' }, [], 'quantum physics')
   assert.equal(f.handoff, true)
 })
+
+// ---- Level 1 voice call mode ----
+test('voice channel: reply is spoken-style, persisted as voice, counted in owner voiceCalls', async () => {
+  const j = await onboardSample()
+  const token = new URL(j.ownerUrl).searchParams.get('token')!
+  _setFetch(modelReply({ reply: '- We are open **Mon-Sat** 10am-8pm. Book at https://example.com/book-harbour', citations: ['S1'], handoff: false, lead: null }))
+  const v = await (await post('chat', { slug: j.slug, text: 'What are your opening hours?', channel: 'voice' })).json()
+  assert.equal(v.channel, 'voice')
+  assert.doesNotMatch(v.reply, /[*_#`]|https?:\/\//)
+  assert.ok(v.citations.length >= 1)
+  await (await post('chat', { slug: j.slug, text: 'Do you take walk-ins?', channel: 'web' })).json()
+  const o = await (await get(`action=owner&slug=${j.slug}&token=${token}`)).json()
+  assert.equal(o.analytics.voiceCalls, 1)
+  assert.equal(o.analytics.conversations, 2)
+  assert.equal(o.conversations.filter((c: { channel: string }) => c.channel === 'voice').length, 1)
+})
+
+test('voice chat keeps handoff guardrail for emergencies', async () => {
+  const j = await onboardSample()
+  _setFetch(modelReply({ reply: 'Please stay calm.', citations: [], handoff: false, lead: null }))
+  const v = await (await post('chat', { slug: j.slug, text: 'I have severe bleeding, it is an emergency', channel: 'voice' })).json()
+  assert.equal(v.handoff, true)
+})
+
+test('stt validates audio input and returns the Whisper transcript', async () => {
+  const j = await onboardSample()
+  assert.equal((await post('stt', { slug: j.slug })).status, 400)
+  assert.equal((await post('stt', { slug: j.slug, audio: '!!!not base64!!!' })).status, 400)
+  assert.equal((await post('stt', { slug: j.slug, audio: Buffer.alloc(50).toString('base64') })).status, 400)
+  assert.equal((await post('stt', { slug: j.slug, audio: Buffer.alloc(4000).toString('base64'), mimeType: 'application/pdf' })).status, 400)
+  assert.equal((await post('stt', { slug: 'no-such-business', audio: Buffer.alloc(4000).toString('base64') })).status, 404)
+  process.env.GROQ_API_KEY = 'test-key'
+  let sentModel = ''
+  _setFetch((async (url: string | URL | Request, init?: RequestInit) => {
+    const form = init?.body as FormData
+    sentModel = String(form.get('model'))
+    assert.match(String(url), /audio\/transcriptions/)
+    return new Response(JSON.stringify({ text: ' What are your opening hours?', language: 'English' }), { status: 200 })
+  }) as typeof fetch)
+  const r = await post('stt', { slug: j.slug, audio: Buffer.alloc(4000, 7).toString('base64'), mimeType: 'audio/webm;codecs=opus' })
+  const s = await r.json()
+  assert.equal(r.status, 200, JSON.stringify(s))
+  assert.equal(s.text, 'What are your opening hours?')
+  assert.equal(s.speech, true)
+  assert.equal(sentModel, 'whisper-large-v3-turbo')
+  delete process.env.GROQ_API_KEY
+})
+
+test('tts validates text, caps length, and returns audio bytes (Gemini fallback)', async () => {
+  const j = await onboardSample()
+  assert.equal((await post('tts', { slug: j.slug, text: '   ' })).status, 400)
+  assert.equal((await post('tts', { slug: 'no-such-business', text: 'hello' })).status, 404)
+  process.env.MVP_EDGE_TTS_DISABLED = '1'
+  process.env.GEMINI_API_KEY = 'test-key'
+  let spoken = ''
+  _setFetch((async (_url: string | URL | Request, init?: RequestInit) => {
+    spoken = JSON.parse(String(init?.body)).contents[0].parts[0].text
+    const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4000)])
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }] } }] }), { status: 200 })
+  }) as typeof fetch)
+  const r = await post('tts', { slug: j.slug, text: `**Hello** there, see https://example.com ${'and more words '.repeat(80)}` })
+  assert.equal(r.status, 200)
+  assert.equal(r.headers.get('content-type'), 'audio/wav')
+  assert.match(r.headers.get('x-tts-engine') ?? '', /gemini-tts/)
+  assert.ok((await r.arrayBuffer()).byteLength > 1000)
+  assert.doesNotMatch(spoken, /\*\*|https?:\/\//)
+  assert.ok(spoken.length <= 600)
+  delete process.env.MVP_EDGE_TTS_DISABLED
+  delete process.env.GEMINI_API_KEY
+})
+
+test('speakable strips markdown, links and list markers', async () => {
+  const { speakable, decodeAudio } = await import('../api/_lib/mvpVoice.ts')
+  assert.equal(speakable('- **Open** daily\n- Call us at [our site](https://x.com)'), 'Open daily. Call us at our site')
+  assert.ok('error' in decodeAudio(undefined, ''))
+})
