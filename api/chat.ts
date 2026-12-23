@@ -598,7 +598,9 @@ export function nextQuestion(st: BookingState): string {
 /** If the model asks again for a detail the caller already gave, ask only for what is still missing. */
 export function fixReasks(reply: string, st: BookingState): { text: string; fixed: boolean } {
   // Runaway reply (model repeats itself many times, seen live 23 Dec): replace with the next booking question.
-  if (reply.length > 380 || (reply.match(/\?/g) ?? []).length >= 4) return { text: nextQuestion(st), fixed: true }
+  const sentences = reply.split(/(?<=[.?!])\s+/).filter(Boolean).length
+  const glued = /[.?!][A-Z][a-z]/.test(reply)
+  if (reply.length > 330 || sentences >= 5 || glued || (reply.match(/\?/g) ?? []).length >= 4) return { text: nextQuestion(st), fixed: true }
   if (st.name && asksName(reply)) return { text: nextQuestion(st), fixed: true }
   if (st.phone && asksPhone(reply)) return { text: nextQuestion(st), fixed: true }
   if (st.location && asksPractice(reply)) return { text: nextQuestion(st), fixed: true }
@@ -705,6 +707,11 @@ export async function POST(request: Request): Promise<Response> {
     if (fx.fixed) { r.text = fx.text; console.log(JSON.stringify({ ev: 'demo_chat_reask_fixed', sid: sid.slice(0, 8) })) }
     const mb = missedBooking(history, text, stateNow, r.facts, new Date())
     if (mb) { r.text = mb; console.log(JSON.stringify({ ev: 'demo_chat_booking_forced', sid: sid.slice(0, 8) })) }
+    // The model must not claim a booking or give a reference unless book_appointment actually succeeded.
+    if (!r.facts.booking && /\b(is|are|has been|have been|'s|you're|you are)\s+(all\s+)?(booked|confirmed)\b|\breference (number |code )?(is|:)/i.test(r.text)) {
+      r.text = nextQuestion(stateNow)
+      console.log(JSON.stringify({ ev: 'demo_chat_false_booking_fixed', sid: sid.slice(0, 8) }))
+    }
     const ms = Math.round(performance.now() - t0)
     // Runtime log line per real-model turn (no caller text, no IP).
     console.log(JSON.stringify({ ev: 'demo_chat_turn', sid: sid.slice(0, 8), internal: body.internal === true, turn: userTurns + 1, ms, llmMs: r.llmMs, firstCallMs: r.firstCallMs, modelCalls: r.modelCalls, model: r.model, tools: r.facts.tools.map((x) => `${x.tool}:${x.ok ? 'ok' : 'fail'}`), handoff: r.facts.handoff, booked: Boolean(r.facts.booking), tokIn: r.tokens.prompt, tokOut: r.tokens.completion, fallback: r.fallback }))
