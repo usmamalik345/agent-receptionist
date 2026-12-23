@@ -597,6 +597,8 @@ export function nextQuestion(st: BookingState): string {
 
 /** If the model asks again for a detail the caller already gave, ask only for what is still missing. */
 export function fixReasks(reply: string, st: BookingState): { text: string; fixed: boolean } {
+  // Runaway reply (model repeats itself many times, seen live 23 Dec): replace with the next booking question.
+  if (reply.length > 380 || (reply.match(/\?/g) ?? []).length >= 4) return { text: nextQuestion(st), fixed: true }
   if (st.name && asksName(reply)) return { text: nextQuestion(st), fixed: true }
   if (st.phone && asksPhone(reply)) return { text: nextQuestion(st), fixed: true }
   if (st.location && asksPractice(reply)) return { text: nextQuestion(st), fixed: true }

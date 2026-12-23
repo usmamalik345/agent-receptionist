@@ -263,7 +263,7 @@ function support(history: Msg[], text: string, name: string): CcResult | null {
   if (callbackAsk) {
     const all = [...prior.slice(-3), text].join(' ')
     const phone = (all.match(/(?:\+?\d[\d\s\-()]{6,}\d)/) ?? [])[0]?.trim()
-    const nm = (all.match(/\b(?:my name is|i am|i'm|this is|name(?:'s| is|:)?)\s+([A-Za-z][A-Za-z'\-]+(?:\s+[A-Za-z][A-Za-z'\-]+)?)/i) ?? [])[1]
+    const nm = (all.match(/\b(?:my name is|i am|i'm|this is|name(?:'s| is|:)?)\s+([A-Za-z][A-Za-z'\-]+(?:\s+(?!and\b|my\b|phone\b|number\b|is\b)[A-Za-z][A-Za-z'\-]+)?)/i) ?? [])[1]
     if (phone) return { reply: `Thank you${nm ? ', ' + nm : ''}. I've logged a callback request for ${phone}, and a member of the team will call you back. Is there anything else I can help with?`, handoff: false, outcome: { disposition: 'CALLBACK', whisperSummary: `Callback requested: ${nm ?? 'name not given'}, ${phone}.`, complianceFlags: flags } }
     return { reply: `Of course, I can arrange a callback. Could I have your name and the best phone number to reach you?`, handoff: false, outcome: { disposition: 'CALLBACK', whisperSummary: 'Callback requested, details not given yet.', complianceFlags: flags } }
   }
