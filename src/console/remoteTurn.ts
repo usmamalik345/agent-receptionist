@@ -20,16 +20,51 @@ export class DemoLimitError extends Error {
 
 const isInternal = () => { try { return localStorage.getItem('demo_internal') === '1' } catch { return false } }
 
+/** Local reply when the request never got an answer (network drop, blocked request, server error). */
+export function clientFallbackText(text: string): string {
+  if (/\b(can|could|do) you hear me\b|\bare you there\b/i.test(text)) return 'Yes, I can hear you clearly. How can I help you today?'
+  if (/\b(book|appointment|check[\s-]?up|cleaning|emergency)\b/i.test(text)) return 'Sorry, the connection dropped for a moment. Which practice would you like, Uppingham Road or Upperton Road, and which day and time would suit you?'
+  return 'Sorry, the connection dropped for a moment. I can help with appointments, opening hours or prices. Could you send that again?'
+}
+
+function localFallbackResult(args: { callId: string; tenantId: string; turnNo: number }, text: string, code: string, total: number): ModelTurnResult {
+  const tokens = { prompt: 0, completion: 0 }
+  return {
+    callId: args.callId, tenantId: args.tenantId, text, chunks: [text], agent: 'faq', intent: 'model',
+    handoffs: [], tools: [], escalated: false,
+    guard: { ok: true, blocked: false, violations: [], crossTenant: [] },
+    injection: [], booking: null, pendingConfirmation: false, tokens,
+    trace: { type: 'turn', trace_id: `${args.callId}:${args.turnNo}`, call_id: args.callId, turn_id: args.turnNo, ts: new Date().toISOString(), spans: [{ name: 'client:fallback', start_ms: 0, duration_ms: Math.round(total), ok: false, error: code, attrs: { agent: 'client', decision: 'client_fallback' } }], llm_ttft_ms: null, tokens, tool_calls: [] } as unknown as TurnResult['trace'],
+    modelMeta: { engine: 'model', model: 'client-fallback', llmMs: 0, firstCallMs: null, modelCalls: 0, serverMs: 0, turnsLeft: 0, fallback: `client:${code}` },
+  } as ModelTurnResult
+}
+
 export async function modelTurn(args: { callId: string; tenantId: string; turnNo: number; text: string; history: Array<{ role: 'user' | 'assistant'; content: string }> }): Promise<ModelTurnResult> {
   const t0 = performance.now()
-  const res = await fetch('/api/chat', {
+  const init = {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ sid: args.callId, tenant: args.tenantId, text: args.text, history: args.history, internal: isInternal() }),
-  })
-  const b = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  }
+  // The caller must always get a reply: retry once on a network failure or a 5xx, then answer locally.
+  let res: Response | null = null
+  for (let attempt = 0; attempt < 2 && !res; attempt++) {
+    try {
+      const r = await fetch('/api/chat', init)
+      if (r.status >= 500 && attempt === 0) { await new Promise((ok) => setTimeout(ok, 600)); continue }
+      res = r
+    } catch {
+      if (attempt === 0) await new Promise((ok) => setTimeout(ok, 600))
+    }
+  }
+  const b = res ? ((await res.json().catch(() => ({}))) as Record<string, unknown>) : {}
   lastModelError.code = null
-  if (!res.ok || b.ok !== true) { lastModelError.code = String(b.error ?? `http_${res.status}`); throw new DemoLimitError(String(b.error ?? `http_${res.status}`), String(b.message ?? 'The receptionist could not answer just now.')) }
+  if (!res || !res.ok || b.ok !== true || !String(b.text ?? '').trim()) {
+    const code = res ? String(b.error ?? `http_${res.status}`) : 'network_error'
+    lastModelError.code = code
+    const limitMsg = res && res.status === 429 && typeof b.message === 'string' ? b.message : null
+    return localFallbackResult(args, limitMsg ?? clientFallbackText(args.text), code, performance.now() - t0)
+  }
   const tools = (b.tools as Array<{ tool: string; ok: boolean; ms: number; error?: string }>) ?? []
   const handoff = b.handoff === true
   const booking = (b.booking as { ref: string } | null) ?? null

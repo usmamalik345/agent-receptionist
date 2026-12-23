@@ -243,6 +243,30 @@ function support(history: Msg[], text: string, name: string): CcResult | null {
   const flags: string[] = []
   if (DNC.test(text)) return { reply: `Understood. Your number has been removed from ${name}'s contact list. Have a good day.`, handoff: false, outcome: { disposition: 'DNC', whisperSummary: 'Caller asked to opt out of contact.', complianceFlags: ['DNC_OPT_OUT'] } }
   if (HUMAN.test(text) || /\b(complaint|complain)\b/i.test(text)) { flags.push('HUMAN_ESCALATION'); return { reply: '', handoff: true, outcome: { disposition: 'WARM_TRANSFER', whisperSummary: `Support caller asked for a human agent: "${text.slice(0, 80)}"`, complianceFlags: flags } } }
+  const prior = userTurns(history)
+  // Line / connection check: answer naturally instead of "I'm not sure I can help with that".
+  if (text.trim().length <= 60 && /\b(can|could|do) you hear me\b|\bare you there\b|\bis anyone there\b|\bcan you hear\b/i.test(text)) {
+    return { reply: `Yes, I can hear you clearly. Thanks for calling ${name}. How can I help you today?`, handoff: false, outcome: { disposition: 'QUALIFYING', whisperSummary: 'Caller checked the line.', complianceFlags: flags } }
+  }
+  // Order status: never invent a status; take the order number and offer a team check or a person.
+  const orderish = /\b(order|parcel|package|delivery|shipment|tracking)\b/i.test(text)
+  const statusish = /\b(where|status|track|tracking|late|not arrived|delivered|dispatch\w*)\b/i.test(text)
+  const lastAssistant = [...history].reverse().find((m) => m.role === 'assistant')?.content ?? ''
+  const askedOrderNo = /order number/i.test(lastAssistant) && /check the status/i.test(lastAssistant)
+  const orderNo = ([...prior, text].join(' ').match(/\b(?:order\s*(?:number|no\.?|#|id)?\s*(?:is\s*)?)?#?\s*([A-Z]{0,3}-?\d{3,}[A-Z0-9-]*)\b/i) ?? [])[1]
+  if ((orderish && statusish) || (askedOrderNo && orderNo)) {
+    if (orderNo) return { reply: `Thanks. I can't see live order tracking on this line, so I'll pass order ${orderNo} to the team to check the status. Would you like them to call you back or email you with an update, or shall I connect you to a support agent now?`, handoff: false, outcome: { disposition: 'QUALIFYING', whisperSummary: `Order status request, order ${orderNo}.`, complianceFlags: flags } }
+    return { reply: "I can help with that. Could you tell me your order number, so the team can check the status for you?", handoff: false, outcome: { disposition: 'QUALIFYING', whisperSummary: 'Order status request, order number not given yet.', complianceFlags: flags } }
+  }
+  // Callback request: collect name and number, then confirm.
+  const callbackAsk = /\b(call (me )?back|callback|ring me)\b/i.test(text) || (/callback/i.test(lastAssistant) && /name/i.test(lastAssistant))
+  if (callbackAsk) {
+    const all = [...prior.slice(-3), text].join(' ')
+    const phone = (all.match(/(?:\+?\d[\d\s\-()]{6,}\d)/) ?? [])[0]?.trim()
+    const nm = (all.match(/\b(?:my name is|i am|i'm|this is|name(?:'s| is|:)?)\s+([A-Za-z][A-Za-z'\-]+(?:\s+[A-Za-z][A-Za-z'\-]+)?)/i) ?? [])[1]
+    if (phone) return { reply: `Thank you${nm ? ', ' + nm : ''}. I've logged a callback request for ${phone}, and a member of the team will call you back. Is there anything else I can help with?`, handoff: false, outcome: { disposition: 'CALLBACK', whisperSummary: `Callback requested: ${nm ?? 'name not given'}, ${phone}.`, complianceFlags: flags } }
+    return { reply: `Of course, I can arrange a callback. Could I have your name and the best phone number to reach you?`, handoff: false, outcome: { disposition: 'CALLBACK', whisperSummary: 'Callback requested, details not given yet.', complianceFlags: flags } }
+  }
   void history
   return null
 }

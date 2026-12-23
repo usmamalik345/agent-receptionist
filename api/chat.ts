@@ -176,6 +176,24 @@ export function isCasualFiller(text: string): boolean {
   return Boolean(s) && s.length <= 32 && CASUAL_FILLER.test(s)
 }
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+/** "21 December" / "December 21st" -> YYYY-MM-DD (this year, or next year if that day already passed). */
+export function dayMonthDate(t: string, now = new Date()): string | null {
+  const mon = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+  const m = t.match(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?" + mon + "\\b", 'i'))
+  const m2 = m ? null : t.match(new RegExp("\\b" + mon + "\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b", 'i'))
+  if (!m && !m2) return null
+  const day = Number(m ? m[1] : m2![2])
+  const monStr = (m ? m[2] : m2![1]).toLowerCase().slice(0, 3)
+  const mi = MONTHS.findIndex((x) => x.startsWith(monStr))
+  if (mi < 0 || day < 1 || day > 31) return null
+  const today = localNow(now).date
+  let year = Number(today.slice(0, 4))
+  const iso = (y: number) => y + "-" + String(mi + 1).padStart(2, '0') + "-" + String(day).padStart(2, '0')
+  if (iso(year) < today) year++
+  return iso(year)
+}
+
 export interface BookingState {
   treatment?: string
   location?: string
@@ -231,7 +249,9 @@ export function extractBookingState(userTexts: string[], history: Array<{ role: 
 
     const isoDate = t.match(/\b(\d{4}-\d{2}-\d{2})\b/)
     const relDate = t.match(/\b(today|tomorrow|aaj|kal|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i)
+    const dmDate = dayMonthDate(t)
     if (isoDate) state.date = isoDate[1]
+    else if (dmDate) state.date = dmDate
     else if (relDate) state.date = relDate[1]
 
     const withoutPhone = phoneMatch ? t.replace(phoneMatch[0], ' ') : t
@@ -250,7 +270,7 @@ export function extractBookingState(userTexts: string[], history: Array<{ role: 
       if (c) state.name = c
     } else if (phoneMatch) {
       const stripped = withoutPhone
-        .replace(/\b(my|phone|mobile|tel|telephone|contact|number|num|no|is|and|here|it's|its|name|naam|hai|mera|please)\b/gi, ' ')
+        .replace(/\b(my|full|phone|mobile|tel|telephone|contact|number|num|no|is|and|here|it's|its|name|naam|hai|mera|please|sorry)\b/gi, ' ')
         .trim()
       const c = cleanCandidateName(stripped)
       if (c) state.name = c
@@ -438,7 +458,8 @@ export async function runTurn(history: Array<{ role: 'user' | 'assistant'; conte
       else if (/llm_http_5\d\d|abort|timeout/i.test(m)) lastTransientCfg = cfg
       lastErr = e
       fallback = `${id} ${m.slice(0, 40)}`
-      if (!retriable(m)) throw e
+      // Any provider failure (4xx, 5xx, timeout, empty reply, bad tool JSON) moves on to the next model.
+      void retriable
     }
   }
   // One quick retry on transient 5xx/timeout if every model in the chain failed on this turn.
@@ -531,6 +552,86 @@ async function runTurnWith(cfg: ModelConfig, history: Array<{ role: 'user' | 'as
   }
 }
 
+
+// ---- always-reply guards (23 Dec 2026 real-user failures) ----
+const AUDIO_CHECK = /\b(can|could|do) you hear me\b|\bare you there\b|\bis anyone there\b|\bcan you hear\b|\bhello\?? hello\b/i
+export function isAudioCheck(text: string): boolean {
+  const t = text.trim()
+  return t.length <= 60 && AUDIO_CHECK.test(t) && !/\b(book|appointment|price|hours)\b/i.test(t)
+}
+export function audioCheckReply(state: BookingState): string {
+  return "Yes, I can hear you clearly. " + nextQuestion(state)
+}
+
+const ASK = "(?:may i|could i|can i|what(?:'s| is)|please|have your|take your|tell me|give me|share)"
+const asksName = (r: string) => new RegExp("\\b" + ASK + "\\b[^.?!]{0,50}\\bname\\b", 'i').test(r) && !/\b(reference|booked|confirmed)\b/i.test(r)
+const asksPhone = (r: string) => new RegExp("\\b" + ASK + "\\b[^.?!]{0,60}\\b(phone|mobile|contact number|telephone|number)\\b", 'i').test(r) && !/\b(reference|booked)\b/i.test(r)
+const asksPractice = (r: string) => /\bwhich (practice|location|branch|clinic)\b/i.test(r)
+
+const to24 = (t?: string): string | null => {
+  if (!t) return null
+  const m = t.trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/)
+  if (!m) return null
+  let h = Number(m[1]); const mi = Number(m[2] ?? 0)
+  if (m[3] === 'pm' && h < 12) h += 12
+  if (m[3] === 'am' && h === 12) h = 0
+  if (!m[3] && h < 8) h += 12
+  return hhmm(h * 60 + mi)
+}
+const niceDate = (d?: string) => {
+  if (!d) return ''
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d
+  const dt = new Date(d + 'T12:00:00Z')
+  return DAY_NAMES[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()].replace(/^./, (c) => c.toUpperCase())
+}
+const shortLoc = (l?: string) => (l ?? '').replace(/ Practice$/, '')
+
+/** Next single booking question for the details still missing, or a read-back asking for the yes. */
+export function nextQuestion(st: BookingState): string {
+  if (!st.location) return 'Which practice would you like, Uppingham Road or Upperton Road?'
+  if (!st.date || !st.time) return 'Which day and time would suit you at ' + shortLoc(st.location) + '?'
+  if (!st.name) return 'Could I have your full name, please?'
+  if (!st.phone) return 'Thanks' + (st.name ? ', ' + st.name.split(' ')[0] : '') + '. Could I have your phone number, please?'
+  return 'Just to confirm: ' + (st.treatment ?? 'Check-up') + ' at ' + shortLoc(st.location) + ' on ' + niceDate(st.date) + ' at ' + (to24(st.time) ?? st.time) + ', for ' + st.name + ', phone ' + st.phone + '. Shall I book that for you?'
+}
+
+/** If the model asks again for a detail the caller already gave, ask only for what is still missing. */
+export function fixReasks(reply: string, st: BookingState): { text: string; fixed: boolean } {
+  if (st.name && asksName(reply)) return { text: nextQuestion(st), fixed: true }
+  if (st.phone && asksPhone(reply)) return { text: nextQuestion(st), fixed: true }
+  if (st.location && asksPractice(reply)) return { text: nextQuestion(st), fixed: true }
+  return { text: reply, fixed: false }
+}
+
+/** Caller said yes to the read-back, every detail is known, but the model did not book: book in code. */
+export function missedBooking(history: Array<{ role: string; content: string }>, text: string, st: BookingState, facts: TurnFacts, now = new Date()): string | null {
+  if (facts.booking || facts.handoff) return null
+  const lastAssistant = [...history].reverse().find((m) => m.role === 'assistant')?.content ?? ''
+  if (!/\b(shall i|should i|can i|would you like me to|is that (right|correct)|just to confirm|confirm)\b/i.test(lastAssistant)) return null
+  if (!YES.test(text) || /\b(no|nahi|nahin|not|wrong|change)\b/i.test(text)) return null
+  const time = to24(st.time)
+  if (!st.location || !st.date || !/^\d{4}-\d{2}-\d{2}$/.test(st.date) || !time || !st.name || !st.phone) return null
+  const userTexts = [...history.filter((m) => m.role === 'user').map((m) => m.content), text]
+  const out = runTool('book_appointment', { treatment: st.treatment ?? 'Check-up', location: st.location, date: st.date, time, name: st.name, phone: st.phone, caller_confirmed: true }, facts, now, { userTexts, lastUser: text }) as { ok?: boolean; ref?: string }
+  if (!out?.ok || !out.ref) return null
+  facts.tools.push({ tool: 'book_appointment', ok: true, ms: 0, forced: true })
+  return "You're booked: " + (st.treatment ?? 'Check-up') + ' at ' + shortLoc(st.location) + ' on ' + niceDate(st.date) + ' at ' + time + '. Your reference is ' + out.ref + '. Is there anything else I can help with?'
+}
+
+/** Reply when no model could answer: continue the booking from what the caller already said. */
+export function safeFallbackReply(history: Array<{ role: 'user' | 'assistant'; content: string }>, text: string, now = new Date()): { text: string; facts: TurnFacts } {
+  const facts: TurnFacts = { handoff: false, booking: null, tools: [] }
+  const userTexts = [...history.filter((m) => m.role === 'user').map((m) => m.content), text]
+  const st = extractBookingState(userTexts, history)
+  if (isAudioCheck(text)) return { text: audioCheckReply(st), facts }
+  const booked = missedBooking(history, text, st, facts, now)
+  if (booked) return { text: booked, facts }
+  const bookingish = Boolean(st.treatment || st.location || st.date || st.name || st.phone) || /\b(book|appointment|check[\s-]?up|cleaning|emergency)\b/i.test(text)
+  if (bookingish) return { text: 'Sorry for the short delay. ' + nextQuestion(st), facts }
+  if (isCasualFiller(text) || /^(hi|hello|hey)\b/i.test(text.trim())) return { text: 'Hello! I can help with appointments, opening hours or prices. What would you like to do?', facts }
+  return { text: "Sorry, I had a brief problem answering that. I can help with appointments, opening hours or prices, or pass you to the team. What would you like to do?", facts }
+}
+
 // ---- rate limits (per instance) ----
 const ipHits = new Map<string, number[]>()
 const sidTurns = new Map<string, number>()
@@ -590,8 +691,18 @@ export async function POST(request: Request): Promise<Response> {
     console.log(JSON.stringify({ ev: 'demo_chat_limited', limit, sid: sid.slice(0, 8), internal: body.internal === true }))
     return json(429, { ok: false, error: limit, message: LIMIT_TEXT[limit] }, { 'x-demo-rl': rl })
   }
+  const stateNow = extractBookingState([...history.filter((m) => m.role === 'user').map((m) => m.content), text], history)
+  if (isAudioCheck(text)) {
+    const t = audioCheckReply(stateNow)
+    console.log(JSON.stringify({ ev: 'demo_chat_turn', sid: sid.slice(0, 8), internal: body.internal === true, turn: userTurns + 1, ms: Math.round(performance.now() - t0), engine: 'audio_check' }))
+    return json(200, { ok: true, engine: 'model', text: t, model: 'rules', provider: 'rules', fallback: null, ms: Math.round(performance.now() - t0), llmMs: 0, firstCallMs: null, modelCalls: 0, tools: [], handoff: false, booking: null, tokens: { prompt: 0, completion: 0 }, turnsLeft: MAX_TURNS_PER_SESSION - userTurns - 1 }, { 'x-demo-rl': rl })
+  }
   try {
     const r = await runTurn(history, text)
+    const fx = fixReasks(r.text, stateNow)
+    if (fx.fixed) { r.text = fx.text; console.log(JSON.stringify({ ev: 'demo_chat_reask_fixed', sid: sid.slice(0, 8) })) }
+    const mb = missedBooking(history, text, stateNow, r.facts, new Date())
+    if (mb) { r.text = mb; console.log(JSON.stringify({ ev: 'demo_chat_booking_forced', sid: sid.slice(0, 8) })) }
     const ms = Math.round(performance.now() - t0)
     // Runtime log line per real-model turn (no caller text, no IP).
     console.log(JSON.stringify({ ev: 'demo_chat_turn', sid: sid.slice(0, 8), internal: body.internal === true, turn: userTurns + 1, ms, llmMs: r.llmMs, firstCallMs: r.firstCallMs, modelCalls: r.modelCalls, model: r.model, tools: r.facts.tools.map((x) => `${x.tool}:${x.ok ? 'ok' : 'fail'}`), handoff: r.facts.handoff, booked: Boolean(r.facts.booking), tokIn: r.tokens.prompt, tokOut: r.tokens.completion, fallback: r.fallback }))
@@ -600,10 +711,12 @@ export async function POST(request: Request): Promise<Response> {
       tools: r.facts.tools, handoff: r.facts.handoff, booking: r.facts.booking, tokens: r.tokens, turnsLeft: MAX_TURNS_PER_SESSION - userTurns - 1,
     }, { 'x-demo-rl': rl })
   } catch (e) {
+    // Every model failed: still answer (HTTP 200) from the booking details the caller already gave.
     const msg = e instanceof Error ? e.message : String(e)
-    console.error(JSON.stringify({ ev: 'demo_chat_error', sid: sid.slice(0, 8), error: msg.slice(0, 200) }))
-    const status = /llm_http_429/.test(msg) ? 429 : msg === 'model_not_configured' ? 503 : 502
-    return json(status, { ok: false, error: status === 429 ? 'model_quota' : status === 503 ? 'model_not_configured' : 'model_error', detail: msg.slice(0, 120), message: status === 429 ? 'The free model quota is used up for the moment. Please try again in a minute.' : 'The receptionist could not answer just now. Please try again.' }, { 'x-demo-rl': rl })
+    console.error(JSON.stringify({ ev: 'demo_chat_error', sid: sid.slice(0, 8), error: msg.slice(0, 200), replied: 'safe_fallback' }))
+    const fb = safeFallbackReply(history, text)
+    const ms = Math.round(performance.now() - t0)
+    return json(200, { ok: true, engine: 'model', text: fb.text, model: 'safe-fallback', provider: 'rules', fallback: 'all_models_failed: ' + msg.slice(0, 60), ms, llmMs: 0, firstCallMs: null, modelCalls: 0, tools: fb.facts.tools, handoff: fb.facts.handoff, booking: fb.facts.booking, tokens: { prompt: 0, completion: 0 }, turnsLeft: MAX_TURNS_PER_SESSION - userTurns - 1 }, { 'x-demo-rl': rl })
   }
 }
 

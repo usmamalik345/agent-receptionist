@@ -61,7 +61,7 @@ export function ConsoleState({ children }: { children: ReactNode }) {
     try {
       const remote = MODEL_TENANTS.has(call.tenantId)
       const history = remote
-        ? [{ role: 'assistant' as const, content: call.greeting }, ...call.turns.filter((x) => x.result).flatMap((x) => [{ role: 'user' as const, content: x.say }, { role: 'assistant' as const, content: x.result!.text }])]
+        ? [{ role: 'assistant' as const, content: call.greeting }, ...call.turns.flatMap((x) => x.result ? [{ role: 'user' as const, content: x.say }, { role: 'assistant' as const, content: x.result.text }] : [{ role: 'user' as const, content: x.say }])]
         : []
       const r = remote ? await modelTurn({ callId, tenantId: call.tenantId, turnNo: call.turns.length + 1, text, history }) : await platform.turn(call.tenantId, callId, text)
       const ms = performance.now() - t0

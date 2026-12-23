@@ -80,13 +80,17 @@ test('limits: per-session turns and per-IP minute', () => {
   _resetLimits()
 })
 
-test('POST validates tenant and returns 503 without a configured model', async () => {
+test('POST validates tenant and still replies (200, safe fallback) without a configured model', async () => {
   const saved = { ...process.env }
   delete process.env.LLM_API_KEY; delete process.env.LLM_PROVIDER; delete process.env.LLM_BASE_URL; delete process.env.LLM_MODEL
   _resetLimits()
   const mk = (b: unknown) => new Request('http://localhost/api/chat', { method: 'POST', body: JSON.stringify(b) })
   assert.equal((await POST(mk({ sid: 'abcdefgh1', tenant: 'other', text: 'hi' }))).status, 400)
-  assert.equal((await POST(mk({ sid: 'abcdefgh1', tenant: 'mm-dental-care', text: 'hi' }))).status, 503)
+  const res = await POST(mk({ sid: 'abcdefgh1', tenant: 'mm-dental-care', text: 'hi' }))
+  assert.equal(res.status, 200)
+  const body = await res.json() as { ok: boolean; text: string }
+  assert.equal(body.ok, true)
+  assert.ok(body.text.length > 10)
   Object.assign(process.env, saved)
   _resetLimits()
 })

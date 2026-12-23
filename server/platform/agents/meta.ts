@@ -10,7 +10,7 @@ import { ALLOW } from '../tools.ts'
 import type { AgentReply } from '../protocol.ts'
 import type { Tenant } from '../tenant.ts'
 
-export type MetaKind = 'identity' | 'human_check' | 'capabilities' | 'tech' | 'off_topic' | 'small_talk'
+export type MetaKind = 'identity' | 'human_check' | 'capabilities' | 'tech' | 'off_topic' | 'small_talk' | 'audio_check'
 
 const HUMAN_CHECK = /\b(are|r) (you|u) (a |an )?(real|human|person|robot|bot|ai|a\.i\.|machine|computer|recording|automated|actual person|live person)\b|\b(am i|are we) (talking|speaking|chatting) (to|with) (a |an )?(human|person|real person|robot|bot|ai|machine|computer|recording)\b|\bis (this|that) (a |an )?(robot|bot|ai|machine|computer|recording|real person|human|automated)\b/i
 const TECH = /\b(which|what) (ai |language |llm |large language )?(model|llm|tech(nology)?|tech stack|stack|software|engine|api|voice engine)\b.{0,30}\b(you|this|use|run|power|built)\b|\bwhat are you (built|made|running|powered|trained) (on|with|by)\b|\bwho (made|built|created|developed|programmed|trained) you\b|\b(chat ?gpt|gpt[- ]?\d*|openai|groq|llama|livekit|assembly ?ai|claude|anthropic|gemini|grok|inworld|deepgram|whisper)\b|\bare you (chat ?gpt|gpt|an? (llm|language model))\b/i
@@ -18,12 +18,15 @@ const IDENTITY = /\b(who|what) (are|r) (you|u)\b|\bwhat('?s| is) your name\b|\bw
 const CAPABILITIES = /\bwhat (can|do|else can) you (do|help( me)? with)\b|\bhow can you help\b|\bwhat are you (able to do|for)\b|\bwhat (services|things) (can|do) you\b/i
 const OFF_TOPIC = /\b(weather|forecast|tell me (a |an )?(joke|story|fun fact|riddle)|a joke|riddle|sing (a|me|something)|write (me )?(a |an )?(poem|song|essay|code)|poem|politics|election|president|prime minister|bitcoin|crypto|stock market|meaning of life|homework|what time is it in|who won)\b/i
 const SMALL_TALK = /^(hi |hey |hello )?(how are you( doing)?|how'?s it going|how is your day|are you (ok|okay|well))\b[\s?!.]*$/i
+// caller checking the line / connection (voice calls): answer naturally, never a notes refusal
+const AUDIO_CHECK = /\b(can|could|do) you hear me\b|\bare you there\b|\bis anyone there\b|\bcan you hear\b|\bhello\?? hello\b/i
 const BOOKING_WORDS = /\b(book|booking|appointment|reserve|reservation|room|availability|available)\b/i
 
 /** Rule match for a meta question; null when the turn is about the business. */
 export function metaKind(text: string): MetaKind | null {
   const t = text.trim()
   if (!t) return null
+  if (t.length <= 60 && AUDIO_CHECK.test(t)) return 'audio_check'
   if (HUMAN_CHECK.test(t)) return 'human_check'
   if (TECH.test(t)) return 'tech'
   if (IDENTITY.test(t)) return 'identity'
@@ -76,6 +79,9 @@ export function runMetaAgent(t: Tenant, kind: MetaKind, opts: { bookingActive: b
       break
     case 'tech':
       text = `I'm ${role}, and I'm not able to share how I'm built. I can help with ${can}.`
+      break
+    case 'audio_check':
+      text = 'Yes, I can hear you clearly. How can I help you today?'
       break
     case 'small_talk':
       text = "I'm doing well, thanks for asking."

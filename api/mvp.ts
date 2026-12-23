@@ -536,7 +536,11 @@ async function chat(request: Request, sql: Sql): Promise<Response> {
   let engine: 'model' | 'fallback' = 'model'
   let lead: LeadInput | null = null
 
-  if (INJECTION.test(text)) {
+  const audioCheck = text.trim().length <= 60 && /\b(can|could|do) you hear me\b|\bare you there\b|\bis anyone there\b|\bcan you hear\b/i.test(text)
+  if (audioCheck) {
+    reply = `Yes, I can hear you clearly. Thanks for contacting ${tenant.name}. How can I help you today?`
+    engine = 'fallback'
+  } else if (INJECTION.test(text)) {
     reply = `I can only help with questions about ${tenant.name}, like services, hours and ${verticalProfile(tenant.vertical).bookingNoun}s. What would you like to know?`
   } else {
     const out = await askModel(tenant, hits, history, text, voice)
